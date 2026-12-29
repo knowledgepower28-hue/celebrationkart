@@ -603,4 +603,14 @@
     }
 
     async function updateOrderStatus(id, status) {
-      await db.collection('orders').doc(id
+      await db.collection('orders').doc(id).update({ status });
+    }
+
+    async function saveBanner() {
+      const banner = document.getElementById('bannerInput').value.trim();
+      await db.collection('settings').doc('store').set({ banner }, { merge: true });
+      alert('Banner updated live!');
+    }
+  </script>
+</body>
+</html>
