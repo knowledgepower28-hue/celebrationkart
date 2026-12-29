@@ -2,225 +2,180 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>CelebrationKart – Birthday, Anniversary & Theme Decorations</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CelebrationKart — Party & Decoration Store</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    * { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; -webkit-tap-highlight-color: transparent; }
-    body { background: #f4f6f8; color: #1c1c1c; margin: 0; padding-bottom: 84px; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); background: #1c1c1c; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 600; z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.25s; box-shadow: 0 4px 16px rgba(0,0,0,0.2); }
-    .toast.show { opacity: 1; }
-  </style>
+  <!-- Firebase Compat SDKs (App, Firestore, Auth) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 </head>
-<body>
-  <div id="toast" class="toast"></div>
+<body class="bg-gray-50 text-gray-900 font-sans">
 
-  <!-- Top Announcement Banner -->
-  <div id="announcementBar" class="bg-emerald-700 text-white text-xs font-medium text-center py-1.5 px-3">
-    Same-day delivery available • Free delivery on orders above ₹499
+  <!-- Announcement Banner -->
+  <div id="announcementBar" class="bg-emerald-700 text-white text-center text-xs font-medium py-1.5 px-3">
+    Same-day delivery in Indirapuram! Free shipping on orders above ₹499.
   </div>
 
-  <!-- Sticky Header -->
-  <header class="sticky top-0 z-30 bg-white border-b border-gray-200 shadow-sm">
-    <div class="max-w-3xl mx-auto px-3 pt-2.5 pb-2">
-      <div class="flex items-center justify-between gap-2 mb-2">
-        <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
-            <span class="text-lg font-extrabold tracking-tight text-gray-900 truncate" id="storeName">CelebrationKart</span>
-            <span id="syncDot" title="Live Sync Status" class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>
-          </div>
-          <p class="text-[11px] text-gray-500 truncate" id="storeTagline">Birthday, Anniversary & Theme Decorations delivered fast</p>
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-white border-b border-gray-200 px-4 py-3">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-lg font-extrabold tracking-tight text-gray-900">CelebrationKart</h1>
+          <span id="syncDot" class="w-2.5 h-2.5 rounded-full bg-yellow-400" title="Connecting to Firebase..."></span>
         </div>
-        <button id="adminToggleBtn" class="shrink-0 bg-gray-900 text-white text-xs font-semibold px-3 py-1.5 rounded-lg active:scale-95 transition">
+        <p class="text-[11px] text-gray-500">Birthday, Anniversary & Theme Decorations delivered fast</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="cartBtn" onclick="openCart()" class="relative bg-emerald-600 text-white text-xs font-semibold px-3 py-2 rounded-lg">
+          Cart (<span id="cartCount">0</span>)
+        </button>
+        <button onclick="openAdminWithAuth()" class="bg-gray-900 text-white text-xs font-semibold px-3 py-2 rounded-lg">
           Admin
         </button>
       </div>
+    </div>
 
-      <!-- Search Bar -->
-      <div class="relative flex items-center">
-        <svg class="w-4 h-4 text-gray-400 absolute left-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"/></svg>
-        <input id="searchInput" type="text" placeholder="Search birthday, anniversary, balloons..." class="w-full bg-gray-100 border border-gray-200 rounded-xl pl-9 pr-9 py-2 text-sm focus:outline-none focus:bg-white focus:border-emerald-600" />
-        <button id="clearSearchBtn" class="hidden absolute right-2.5 text-gray-400 hover:text-gray-600 p-1">✕</button>
+    <!-- Search -->
+    <div class="max-w-4xl mx-auto mt-3">
+      <input id="searchInput" type="text" oninput="renderProducts()" placeholder="Search birthday, anniversary, balloons..."
+        class="w-full bg-gray-100 border border-gray-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+    </div>
+
+    <!-- Category Pills -->
+    <div class="max-w-4xl mx-auto mt-2.5 flex gap-2 overflow-x-auto pb-1">
+      <button onclick="setCategory('All')" class="cat-btn bg-gray-900 text-white text-xs font-medium px-3.5 py-1.5 rounded-full whitespace-nowrap">All</button>
+      <button onclick="setCategory('Birthday')" class="cat-btn bg-white border border-gray-300 text-gray-700 text-xs font-medium px-3.5 py-1.5 rounded-full whitespace-nowrap">Birthday</button>
+      <button onclick="setCategory('Anniversary')" class="cat-btn bg-white border border-gray-300 text-gray-700 text-xs font-medium px-3.5 py-1.5 rounded-full whitespace-nowrap">Anniversary</button>
+      <button onclick="setCategory('Theme')" class="cat-btn bg-white border border-gray-300 text-gray-700 text-xs font-medium px-3.5 py-1.5 rounded-full whitespace-nowrap">Theme</button>
+      <button onclick="setCategory('Balloon Kits')" class="cat-btn bg-white border border-gray-300 text-gray-700 text-xs font-medium px-3.5 py-1.5 rounded-full whitespace-nowrap">Balloon Kits</button>
+    </div>
+
+    <!-- Budget & Sort -->
+    <div class="max-w-4xl mx-auto mt-2 flex items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-1.5 overflow-x-auto">
+        <span class="text-gray-500 font-medium">Budget:</span>
+        <button onclick="setBudget('all')" class="budget-btn border border-emerald-600 text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full whitespace-nowrap">All</button>
+        <button onclick="setBudget('under199')" class="budget-btn border border-gray-300 text-gray-600 px-2.5 py-1 rounded-full whitespace-nowrap">Below ₹199</button>
+        <button onclick="setBudget('200to299')" class="budget-btn border border-gray-300 text-gray-600 px-2.5 py-1 rounded-full whitespace-nowrap">₹200 - ₹299</button>
       </div>
-
-      <!-- Category Chips -->
-      <div id="categoryChips" class="flex gap-2 overflow-x-auto no-scrollbar pt-2.5 pb-1"></div>
+      <select id="sortSelect" onchange="renderProducts()" class="border border-gray-300 rounded-lg px-2 py-1 text-xs bg-white">
+        <option value="default">Sort</option>
+        <option value="low">Price: Low to High</option>
+        <option value="high">Price: High to Low</option>
+      </select>
     </div>
   </header>
 
-  <!-- CUSTOMER STOREFRONT -->
-  <main id="storeView" class="max-w-3xl mx-auto px-3 pt-3">
-    <!-- Sort & Budget Strip -->
-    <div class="flex items-center justify-between gap-2 mb-2.5">
-      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-        <span class="text-xs font-bold text-gray-700 shrink-0 mr-1">Budget:</span>
-        <button data-budget="all" class="budget-btn shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full border border-emerald-600 bg-emerald-50 text-emerald-700">All</button>
-        <button data-budget="0-199" class="budget-btn shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full border border-gray-200 bg-white text-gray-700">Below ₹199</button>
-        <button data-budget="200-299" class="budget-btn shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full border border-gray-200 bg-white text-gray-700">₹200 - ₹299</button>
-        <button data-budget="300-399" class="budget-btn shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full border border-gray-200 bg-white text-gray-700">₹300 - ₹399</button>
-        <button data-budget="400-99999" class="budget-btn shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full border border-gray-200 bg-white text-gray-700">₹400+</button>
-      </div>
-      <select id="sortSelect" class="shrink-0 text-xs font-semibold bg-white border border-gray-200 rounded-lg px-2 py-1.5 text-gray-700">
-        <option value="featured">Sort</option>
-        <option value="low">Price: Low</option>
-        <option value="high">Price: High</option>
-      </select>
-    </div>
-
-    <!-- Products Grid -->
-    <div id="productGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
-    <div id="emptyState" class="hidden text-center py-12 text-gray-500 text-sm">
-      No decoration items match your search. Try another keyword or budget!
-    </div>
+  <!-- Product Grid -->
+  <main class="max-w-4xl mx-auto p-4 pb-24">
+    <div id="productGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+    <p id="emptyMsg" class="hidden text-center text-gray-500 text-sm py-10">No matching products found.</p>
   </main>
 
-  <!-- ADMIN PANEL -->
-  <section id="adminView" class="hidden max-w-3xl mx-auto px-3 pt-3 pb-16">
-    <div class="flex items-center justify-between mb-3">
-      <h2 class="text-lg font-extrabold text-gray-900">Owner Admin Panel</h2>
-      <button id="backToStoreBtn" class="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-lg">← Back to Store</button>
-    </div>
-
-    <!-- Admin Tabs -->
-    <div class="flex gap-2 mb-3">
-      <button data-tab="products" class="admin-tab flex-1 py-2 text-xs font-bold rounded-xl bg-gray-900 text-white">Products & Photos</button>
-      <button data-tab="orders" class="admin-tab flex-1 py-2 text-xs font-bold rounded-xl bg-white text-gray-700 border border-gray-200">Orders (<span id="orderCountBadge">0</span>)</button>
-      <button data-tab="settings" class="admin-tab flex-1 py-2 text-xs font-bold rounded-xl bg-white text-gray-700 border border-gray-200">Edit Text</button>
-    </div>
-
-    <!-- TAB 1: PRODUCTS -->
-    <div id="tab-products">
-      <form id="productForm" class="bg-white rounded-2xl p-3.5 border border-gray-200 shadow-sm mb-4 space-y-2.5">
-        <div class="flex items-center justify-between">
-          <h3 id="formTitle" class="text-sm font-bold text-gray-900">Add New Decoration Item</h3>
-          <button type="button" id="cancelEditBtn" class="hidden text-xs text-red-600 font-semibold">Cancel Edit</button>
-        </div>
-        <input type="hidden" id="editProductId" />
-
-        <div>
-          <label class="text-[11px] font-semibold text-gray-600">Photo (Take Photo, Upload from Gallery, or Paste URL)</label>
-          <div class="flex items-center gap-2 mt-1">
-            <img id="imgPreview" src="https://placehold.co/120x120/f3f4f6/9ca3af?text=Photo" class="w-16 h-16 rounded-xl object-cover border border-gray-200 shrink-0" />
-            <div class="flex-1 space-y-1.5">
-              <label class="inline-flex items-center gap-1.5 bg-emerald-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">
-                📷 Camera / Gallery
-                <input type="file" id="pImageFile" accept="image/*" class="hidden" />
-              </label>
-              <input id="pImageUrl" type="url" placeholder="Or paste image URL..." class="w-full text-xs border border-gray-200 rounded-lg px-2.5 py-1.5" />
-            </div>
-          </div>
-        </div>
-
-        <input id="pName" type="text" required placeholder="Item name (e.g., Golden Happy Birthday Balloon Kit)" class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2" />
-        <div class="grid grid-cols-2 gap-2">
-          <input id="pPrice" type="number" required min="1" placeholder="Selling Price (₹)" class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2" />
-          <input id="pMrp" type="number" min="1" placeholder="MRP (₹)" class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2" />
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <select id="pCategory" class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2 bg-white">
-            <option value="Birthday">Birthday</option>
-            <option value="Anniversary">Anniversary</option>
-            <option value="Theme">Theme</option>
-            <option value="Balloon Kits">Balloon Kits</option>
-            <option value="Banners">Banners</option>
-            <option value="Backdrops">Backdrops</option>
-            <option value="Baby Shower">Baby Shower</option>
-          </select>
-          <input id="pPack" type="text" placeholder="Pack size (e.g., 54 pcs)" class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2" />
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <input id="pStock" type="number" min="0" value="10" placeholder="Stock left" class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2" />
-          <input id="pEta" type="text" value="Same Day" placeholder="Delivery ETA" class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2" />
-        </div>
-
-        <button type="submit" id="saveProductBtn" class="w-full bg-emerald-600 text-white font-bold text-sm py-2.5 rounded-xl active:scale-[0.99] transition">
-          Save & Publish Live
-        </button>
-      </form>
-
-      <div id="adminProductList" class="space-y-2"></div>
-    </div>
-
-    <!-- TAB 2: ORDERS -->
-    <div id="tab-orders" class="hidden space-y-2.5">
-      <div id="ordersList"></div>
-    </div>
-
-    <!-- TAB 3: SETTINGS -->
-    <div id="tab-settings" class="hidden">
-      <form id="settingsForm" class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm space-y-3">
-        <h3 class="text-sm font-bold text-gray-900">Edit Store Writing Live</h3>
-        <div>
-          <label class="text-xs font-semibold text-gray-600">Store Name</label>
-          <input id="setStoreName" type="text" class="w-full mt-1 text-sm border border-gray-200 rounded-xl px-3 py-2" />
-        </div>
-        <div>
-          <label class="text-xs font-semibold text-gray-600">Tagline</label>
-          <input id="setTagline" type="text" class="w-full mt-1 text-sm border border-gray-200 rounded-xl px-3 py-2" />
-        </div>
-        <div>
-          <label class="text-xs font-semibold text-gray-600">Top Announcement Bar</label>
-          <input id="setAnnouncement" type="text" class="w-full mt-1 text-sm border border-gray-200 rounded-xl px-3 py-2" />
-        </div>
-        <button type="submit" class="w-full bg-gray-900 text-white font-bold text-sm py-2.5 rounded-xl">
-          Update Storefront Text
-        </button>
-      </form>
-    </div>
-  </section>
-
-  <!-- Floating View Cart Pill -->
-  <button id="cartPill" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-40 bg-emerald-700 text-white px-5 py-3 rounded-2xl shadow-xl flex items-center gap-4 min-w-[230px] justify-between active:scale-95 transition">
-    <div class="text-left">
-      <div class="text-xs font-bold" id="cartPillCount">0 items</div>
-      <div class="text-[11px] text-emerald-100" id="cartPillTotal">₹0</div>
-    </div>
-    <span class="text-sm font-extrabold">View cart ›</span>
-  </button>
-
-  <!-- Cart & Checkout Drawer -->
-  <div id="cartDrawer" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end justify-center">
-    <div class="bg-white w-full max-w-lg rounded-t-3xl max-h-[88vh] flex flex-col overflow-hidden">
-      <div class="flex items-center justify-between px-4 py-3 border-b border-gray-200">
-        <h3 class="font-extrabold text-base text-gray-900">Your Cart & Delivery</h3>
-        <button id="closeCartBtn" class="text-gray-500 text-lg font-bold px-2">✕</button>
+  <!-- Cart Modal -->
+  <div id="cartModal" class="hidden fixed inset-0 z-40 bg-black/50 flex items-end sm:items-center justify-center">
+    <div class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-base font-bold">Your Cart</h2>
+        <button onclick="closeModal('cartModal')" class="text-gray-500 text-sm font-semibold">Close</button>
       </div>
-      <div class="overflow-y-auto p-4 space-y-3 flex-1">
-        <div id="cartItemsContainer" class="space-y-2"></div>
-
-        <div class="bg-gray-50 rounded-xl p-3 text-xs space-y-1 border border-gray-200">
-          <div class="flex justify-between"><span>Items Total</span><span id="billItems">₹0</span></div>
-          <div class="flex justify-between"><span>Delivery Charge</span><span id="billDelivery">₹0</span></div>
-          <div class="flex justify-between text-emerald-700 font-semibold"><span>Total Savings</span><span id="billSavings">₹0</span></div>
-          <div class="flex justify-between text-sm font-extrabold text-gray-900 pt-1 border-t border-gray-200"><span>To Pay</span><span id="billTotal">₹0</span></div>
-        </div>
-
-        <form id="checkoutForm" class="space-y-2.5 pt-1">
-          <h4 class="text-xs font-bold text-gray-700 uppercase tracking-wide">Delivery Details</h4>
-          <input id="custName" type="text" required placeholder="Your Name" class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2" />
-          <input id="custPhone" type="tel" required placeholder="Mobile Number (10 digits)" class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2" />
-          <textarea id="custAddress" required rows="2" placeholder="Complete Delivery Address / Flat / Landmark" class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2"></textarea>
-          <input id="custTime" type="text" placeholder="Event Date / Preferred Time (optional)" class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2" />
-          <button type="submit" id="placeOrderBtn" class="w-full bg-emerald-600 text-white font-extrabold text-sm py-3 rounded-xl shadow-md active:scale-[0.99] transition">
-            Place Order Now
-          </button>
-        </form>
+      <div id="cartItems" class="space-y-2 mb-4"></div>
+      <div class="border-t pt-3 mb-4 flex justify-between font-bold text-sm">
+        <span>Total</span>
+        <span id="cartTotal">₹0</span>
+      </div>
+      <div class="space-y-2">
+        <input id="custName" type="text" placeholder="Your Full Name" class="w-full border rounded-lg px-3 py-2 text-sm" />
+        <input id="custPhone" type="tel" placeholder="Mobile / WhatsApp Number" class="w-full border rounded-lg px-3 py-2 text-sm" />
+        <textarea id="custAddress" rows="2" placeholder="Delivery Address (e.g. Indirapuram, Ghaziabad)" class="w-full border rounded-lg px-3 py-2 text-sm"></textarea>
+        <button onclick="placeOrder()" class="w-full bg-emerald-600 text-white font-semibold py-2.5 rounded-xl text-sm">
+          Place Order
+        </button>
       </div>
     </div>
   </div>
 
-  <!-- Firebase Modular SDK (v10 CDN) -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-    import {
-      getFirestore, collection, doc, onSnapshot, addDoc, updateDoc, deleteDoc, setDoc, query, orderBy
-    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+  <!-- Admin Login Modal -->
+  <div id="adminLoginModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-6 w-full max-w-sm shadow-xl">
+      <h2 class="text-lg font-bold text-gray-900 mb-1">Admin Login</h2>
+      <p class="text-xs text-gray-500 mb-4">Sign in to edit products & view orders</p>
+      <input id="adminEmail" type="email" value="knowledgepower28@gmail.com" placeholder="Email"
+        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+      <input id="adminPassword" type="password" placeholder="Password"
+        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+      <p id="adminLoginError" class="text-xs text-red-600 mb-3 hidden"></p>
+      <div class="flex gap-2">
+        <button onclick="closeModal('adminLoginModal')" class="flex-1 border border-gray-300 text-gray-700 py-2 rounded-lg text-sm font-medium">Cancel</button>
+        <button onclick="submitAdminLogin()" class="flex-1 bg-gray-900 text-white py-2 rounded-lg text-sm font-medium">Login</button>
+      </div>
+    </div>
+  </div>
 
-    // Your Firebase Config (celebrationkart-c994f)
+  <!-- Admin Panel Modal -->
+  <div id="adminModal" class="hidden fixed inset-0 z-40 bg-black/50 flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-white w-full max-w-2xl rounded-2xl p-5 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-base font-bold">Admin Dashboard</h2>
+        <div class="flex gap-2">
+          <button onclick="logoutAdmin()" class="text-xs text-red-600 font-semibold border border-red-200 px-2.5 py-1 rounded-lg">Logout</button>
+          <button onclick="closeModal('adminModal')" class="text-xs text-gray-600 font-semibold border px-2.5 py-1 rounded-lg">Close</button>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="flex gap-2 border-b pb-2 mb-4 text-xs font-semibold">
+        <button onclick="switchAdminTab('products')" class="bg-gray-900 text-white px-3 py-1.5 rounded-lg">Products</button>
+        <button onclick="switchAdminTab('orders')" class="bg-gray-100 text-gray-700 px-3 py-1.5 rounded-lg">Orders</button>
+        <button onclick="switchAdminTab('settings')" class="bg-gray-100 text-gray-700 px-3 py-1.5 rounded-lg">Banner Text</button>
+      </div>
+
+      <!-- Tab: Products -->
+      <div id="tab-products" class="space-y-4">
+        <div class="bg-gray-50 p-3.5 rounded-xl border space-y-2">
+          <h3 class="text-xs font-bold text-gray-700">Add / Edit Product</h3>
+          <input id="pId" type="hidden" />
+          <input id="pName" type="text" placeholder="Product Name" class="w-full border rounded-lg px-3 py-2 text-xs bg-white" />
+          <div class="grid grid-cols-2 gap-2">
+            <input id="pPrice" type="number" placeholder="Selling Price (₹)" class="border rounded-lg px-3 py-2 text-xs bg-white" />
+            <input id="pMrp" type="number" placeholder="MRP (₹)" class="border rounded-lg px-3 py-2 text-xs bg-white" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="pCat" class="border rounded-lg px-3 py-2 text-xs bg-white">
+              <option>Birthday</option>
+              <option>Anniversary</option>
+              <option>Theme</option>
+              <option>Balloon Kits</option>
+            </select>
+            <input id="pStock" type="number" placeholder="Stock left" class="border rounded-lg px-3 py-2 text-xs bg-white" />
+          </div>
+          <input id="pUnit" type="text" placeholder="Pack info (e.g. 54 pcs, 1 set)" class="w-full border rounded-lg px-3 py-2 text-xs bg-white" />
+          <input id="pImg" type="text" placeholder="Image URL (https://...)" class="w-full border rounded-lg px-3 py-2 text-xs bg-white" />
+          <div class="flex gap-2">
+            <button onclick="saveProduct()" class="bg-emerald-600 text-white text-xs font-semibold px-4 py-2 rounded-lg">Save & Publish Live</button>
+            <button onclick="clearProductForm()" class="border text-gray-600 text-xs font-semibold px-3 py-2 rounded-lg">Clear</button>
+          </div>
+        </div>
+        <div id="adminProductList" class="space-y-2"></div>
+      </div>
+
+      <!-- Tab: Orders -->
+      <div id="tab-orders" class="hidden space-y-2">
+        <div id="adminOrdersList" class="space-y-2 text-xs"></div>
+      </div>
+
+      <!-- Tab: Settings -->
+      <div id="tab-settings" class="hidden space-y-3">
+        <label class="block text-xs font-semibold text-gray-700">Top Announcement Bar Text</label>
+        <input id="bannerInput" type="text" class="w-full border rounded-lg px-3 py-2 text-xs" />
+        <button onclick="saveBanner()" class="bg-emerald-600 text-white text-xs font-semibold px-4 py-2 rounded-lg">Save Banner Live</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
     const firebaseConfig = {
       apiKey: "AIzaSyDlhuooTw9i0uDc2htRQvYb7BjdZZRwWv8",
       authDomain: "celebrationkart-c994f.firebaseapp.com",
@@ -230,438 +185,281 @@
       appId: "1:367906199619:web:e8adac391ff54149d69cf6"
     };
 
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
+    const ADMIN_EMAIL = 'knowledgepower28@gmail.com';
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
 
-    const CATEGORIES = ['All', 'Birthday', 'Anniversary', 'Theme', 'Balloon Kits', 'Banners', 'Backdrops', 'Baby Shower'];
+    let products = [];
+    let cart = {};
+    let activeCategory = 'All';
+    let activeBudget = 'all';
 
-    const DEFAULT_PRODUCTS = [
-      { id: 'd1', name: 'Happy Birthday Decoration Kit (Pink & Gold)', price: 349, mrp: 1299, category: 'Birthday', pack: '54 pcs', stock: 5, eta: 'Same Day', image: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=500&q=70' },
-      { id: 'd2', name: 'Happy Birthday Banner (Golden Foil)', price: 89, mrp: 399, category: 'Banners', pack: '1 pc', stock: 12, eta: 'Same Day', image: 'https://images.unsplash.com/photo-1513151233558-d860c5398176?w=500&q=70' },
-      { id: 'd3', name: 'Romantic Anniversary Balloon Arch Set', price: 299, mrp: 999, category: 'Anniversary', pack: '55 pcs', stock: 6, eta: 'Same Day', image: 'https://images.unsplash.com/photo-1527529482837-4698179dc6ce?w=500&q=70' },
-      { id: 'd4', name: 'Black & Gold Theme Backdrop Curtain Kit', price: 289, mrp: 699, category: 'Backdrops', pack: '1 set', stock: 4, eta: 'Same Day', image: 'https://images.unsplash.com/photo-1464349153735-7db50ed83c84?w=500&q=70' }
-    ];
+    // Real-time sync for Products
+    db.collection('products').onSnapshot(snap => {
+      document.getElementById('syncDot').className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+      products = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      renderProducts();
+      renderAdminProducts();
+    }, () => {
+      document.getElementById('syncDot').className = 'w-2.5 h-2.5 rounded-full bg-red-500';
+    });
 
-    let state = {
-      products: [],
-      orders: [],
-      settings: {
-        storeName: 'CelebrationKart',
-        tagline: 'Birthday, Anniversary & Theme Decorations delivered fast',
-        announcement: 'Same-day delivery available • Free delivery on orders above ₹499'
-      },
-      cart: JSON.parse(localStorage.getItem('ck_cart') || '{}'),
-      category: 'All',
-      budget: 'all',
-      search: '',
-      sort: 'featured',
-      uploadedImageData: ''
-    };
+    // Real-time sync for Banner Text
+    db.collection('settings').doc('store').onSnapshot(doc => {
+      if (doc.exists && doc.data().banner) {
+        document.getElementById('announcementBar').textContent = doc.data().banner;
+        document.getElementById('bannerInput').value = doc.data().banner;
+      }
+    });
 
-    const $ = id => document.getElementById(id);
-    const toast = msg => {
-      const el = $('toast');
-      el.textContent = msg;
-      el.classList.add('show');
-      setTimeout(() => el.classList.remove('show'), 2200);
-    };
-
-    // Real-time Firestore Listeners
-    const syncDot = $('syncDot');
-    try {
-      onSnapshot(doc(db, 'settings', 'store'), snap => {
-        if (snap.exists()) {
-          state.settings = { ...state.settings, ...snap.data() };
-          applySettings();
-        }
-        syncDot.className = 'w-2 h-2 rounded-full bg-emerald-500 inline-block';
-      });
-
-      onSnapshot(collection(db, 'products'), snap => {
-        if (snap.empty) {
-          state.products = [...DEFAULT_PRODUCTS];
-        } else {
-          state.products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        }
-        renderStore();
-        renderAdminProducts();
-      });
-
-      onSnapshot(query(collection(db, 'orders'), orderBy('createdAt', 'desc')), snap => {
-        state.orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        $('orderCountBadge').textContent = state.orders.length;
-        renderAdminOrders();
-      });
-    } catch (e) {
-      console.error(e);
-      syncDot.className = 'w-2 h-2 rounded-full bg-red-500 inline-block';
-      state.products = [...DEFAULT_PRODUCTS];
-      renderStore();
-    }
-
-    function applySettings() {
-      $('storeName').textContent = state.settings.storeName;
-      $('storeTagline').textContent = state.settings.tagline;
-      $('announcementBar').textContent = state.settings.announcement;
-      $('setStoreName').value = state.settings.storeName;
-      $('setTagline').value = state.settings.tagline;
-      $('setAnnouncement').value = state.settings.announcement;
-    }
-
-    function renderCategories() {
-      $('categoryChips').innerHTML = CATEGORIES.map(cat => {
-        const active = state.category === cat;
-        return `<button data-cat="${cat}" class="cat-btn shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full border transition ${
-          active ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-700 border-gray-200'
-        }">${cat}</button>`;
-      }).join('');
+    function setCategory(cat) {
+      activeCategory = cat;
       document.querySelectorAll('.cat-btn').forEach(btn => {
-        btn.onclick = () => { state.category = btn.dataset.cat; renderCategories(); renderStore(); };
+        btn.className = btn.textContent === cat
+          ? 'cat-btn bg-gray-900 text-white text-xs font-medium px-3.5 py-1.5 rounded-full whitespace-nowrap'
+          : 'cat-btn bg-white border border-gray-300 text-gray-700 text-xs font-medium px-3.5 py-1.5 rounded-full whitespace-nowrap';
       });
+      renderProducts();
     }
 
-    function getFilteredProducts() {
-      let list = [...state.products];
-      if (state.category !== 'All') list = list.filter(p => p.category === state.category);
-      if (state.budget !== 'all') {
-        const [min, max] = state.budget.split('-').map(Number);
-        list = list.filter(p => Number(p.price) >= min && Number(p.price) <= max);
-      }
-      if (state.search) {
-        const q = state.search.toLowerCase();
-        list = list.filter(p =>
-          (p.name || '').toLowerCase().includes(q) ||
-          (p.category || '').toLowerCase().includes(q) ||
-          (p.pack || '').toLowerCase().includes(q)
-        );
-      }
-      if (state.sort === 'low') list.sort((a, b) => a.price - b.price);
-      if (state.sort === 'high') list.sort((a, b) => b.price - a.price);
-      return list;
+    function setBudget(b) {
+      activeBudget = b;
+      document.querySelectorAll('.budget-btn').forEach(btn => {
+        const match = (b === 'all' && btn.textContent === 'All') ||
+          (b === 'under199' && btn.textContent.includes('199')) ||
+          (b === '200to299' && btn.textContent.includes('200'));
+        btn.className = match
+          ? 'budget-btn border border-emerald-600 text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full whitespace-nowrap'
+          : 'budget-btn border border-gray-300 text-gray-600 px-2.5 py-1 rounded-full whitespace-nowrap';
+      });
+      renderProducts();
     }
 
-    function renderStore() {
-      const items = getFilteredProducts();
-      const grid = $('productGrid');
-      if (!items.length) {
+    function renderProducts() {
+      const q = document.getElementById('searchInput').value.toLowerCase().trim();
+      const sort = document.getElementById('sortSelect').value;
+      let list = products.filter(p => {
+        const catOk = activeCategory === 'All' || p.category === activeCategory;
+        const searchOk = !q || (p.name || '').toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q);
+        const price = Number(p.price || 0);
+        const budOk = activeBudget === 'all' || (activeBudget === 'under199' && price < 200) || (activeBudget === '200to299' && price >= 200 && price <= 299);
+        return catOk && searchOk && budOk;
+      });
+      if (sort === 'low') list.sort((a, b) => a.price - b.price);
+      if (sort === 'high') list.sort((a, b) => b.price - a.price);
+
+      const grid = document.getElementById('productGrid');
+      const empty = document.getElementById('emptyMsg');
+      if (!list.length) {
         grid.innerHTML = '';
-        $('emptyState').classList.remove('hidden');
+        empty.classList.remove('hidden');
         return;
       }
-      $('emptyState').classList.add('hidden');
-      grid.innerHTML = items.map(p => {
-        const qty = state.cart[p.id] || 0;
-        const mrp = Number(p.mrp || p.price);
-        const off = mrp > p.price ? mrp - p.price : 0;
+      empty.classList.add('hidden');
+      grid.innerHTML = list.map(p => {
+        const off = p.mrp && p.mrp > p.price ? `₹${p.mrp - p.price} OFF` : '';
         return `
-          <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden flex flex-col justify-between p-2 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-            <div>
-              <div class="relative bg-gray-100 rounded-xl overflow-hidden aspect-square mb-2">
-                <img src="${p.image || 'https://placehold.co/300x300/f3f4f6/9ca3af?text=Decor'}" class="w-full h-full object-cover" loading="lazy" />
+          <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden flex flex-col">
+            <img src="${p.image || 'https://via.placeholder.com/300x200?text=No+Image'}" class="w-full h-36 object-cover bg-gray-100" />
+            <div class="p-3 flex-1 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-[10px] bg-gray-100 px-1.5 py-0.5 rounded font-medium text-gray-600">${p.unit || '1 pc'}</span>
+                  <button onclick="addToCart('${p.id}')" class="border border-emerald-600 text-emerald-700 text-[11px] font-bold px-2.5 py-0.5 rounded-md hover:bg-emerald-50">ADD</button>
+                </div>
+                <div class="flex items-baseline gap-1.5">
+                  <span class="font-bold text-sm">₹${p.price}</span>
+                  ${p.mrp ? `<span class="text-[11px] text-gray-400 line-through">₹${p.mrp}</span>` : ''}
+                </div>
+                ${off ? `<p class="text-[10px] font-semibold text-blue-600">${off}</p>` : ''}
+                <h3 class="text-xs font-semibold text-gray-800 mt-1 line-clamp-2">${p.name}</h3>
               </div>
-              <div class="flex items-center justify-between gap-1 mb-1">
-                <span class="text-[10px] font-bold bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded">${p.pack || '1 set'}</span>
-                ${qty === 0
-                  ? `<button data-add="${p.id}" class="border border-emerald-600 text-emerald-700 bg-emerald-50 font-extrabold text-[11px] px-3 py-1 rounded-lg active:scale-95">ADD</button>`
-                  : `<div class="flex items-center bg-emerald-700 text-white rounded-lg text-[11px] font-bold overflow-hidden">
-                       <button data-dec="${p.id}" class="px-2 py-1">−</button>
-                       <span class="px-1.5">${qty}</span>
-                       <button data-add="${p.id}" class="px-2 py-1">+</button>
-                     </div>`
-                }
+              <div class="flex items-center justify-between text-[10px] text-gray-500 mt-2">
+                <span>Same Day</span>
+                <span>${p.stock ?? 0} left</span>
               </div>
-              <div class="flex items-baseline gap-1.5">
-                <span class="text-sm font-extrabold text-gray-900">₹${p.price}</span>
-                ${off > 0 ? `<span class="text-[11px] text-gray-400 line-through">₹${mrp}</span>` : ''}
-              </div>
-              ${off > 0 ? `<div class="text-[10px] font-bold text-blue-600">₹${off} OFF</div>` : ''}
-              <h3 class="text-xs font-semibold text-gray-800 line-clamp-2 mt-0.5 leading-snug">${p.name}</h3>
             </div>
-            <div class="flex items-center justify-between text-[10px] text-gray-500 mt-1.5 pt-1 border-t border-gray-50">
-              <span>🚚 ${p.eta || 'Same Day'}</span>
-              <span>${p.stock ?? 5} left</span>
-            </div>
-          </div>
-        `;
+          </div>`;
       }).join('');
-
-      grid.querySelectorAll('[data-add]').forEach(b => b.onclick = () => updateCart(b.dataset.add, 1));
-      grid.querySelectorAll('[data-dec]').forEach(b => b.onclick = () => updateCart(b.dataset.dec, -1));
-      updateCartUI();
     }
 
-    function updateCart(id, delta) {
-      const next = (state.cart[id] || 0) + delta;
-      if (next <= 0) delete state.cart[id];
-      else state.cart[id] = next;
-      localStorage.setItem('ck_cart', JSON.stringify(state.cart));
-      renderStore();
-      if (!$('cartDrawer').classList.contains('hidden')) renderCartDrawer();
+    function addToCart(id) {
+      cart[id] = (cart[id] || 0) + 1;
+      updateCartBadge();
     }
-
-    function getCartSummary() {
-      let count = 0, itemsTotal = 0, savings = 0;
-      const lines = [];
-      for (const [id, qty] of Object.entries(state.cart)) {
-        const p = state.products.find(x => x.id === id);
-        if (!p) continue;
-        count += qty;
-        itemsTotal += p.price * qty;
-        savings += Math.max(0, (p.mrp || p.price) - p.price) * qty;
-        lines.push({ ...p, qty });
-      }
-      const delivery = itemsTotal === 0 || itemsTotal >= 499 ? 0 : 40;
-      return { count, itemsTotal, savings, delivery, total: itemsTotal + delivery, lines };
+    function updateCartBadge() {
+      const count = Object.values(cart).reduce((a, b) => a + b, 0);
+      document.getElementById('cartCount').textContent = count;
     }
-
-    function updateCartUI() {
-      const { count, total } = getCartSummary();
-      if (count > 0 && $('adminView').classList.contains('hidden')) {
-        $('cartPill').classList.remove('hidden');
-        $('cartPillCount').textContent = `${count} item${count > 1 ? 's' : ''}`;
-        $('cartPillTotal').textContent = `₹${total}`;
+    function openCart() {
+      const wrap = document.getElementById('cartItems');
+      let total = 0;
+      const entries = Object.entries(cart).filter(([_, qty]) => qty > 0);
+      if (!entries.length) {
+        wrap.innerHTML = '<p class="text-xs text-gray-500">Your cart is empty.</p>';
       } else {
-        $('cartPill').classList.add('hidden');
+        wrap.innerHTML = entries.map(([id, qty]) => {
+          const p = products.find(x => x.id === id);
+          if (!p) return '';
+          total += p.price * qty;
+          return `<div class="flex items-center justify-between text-xs border-b pb-2">
+            <div><p class="font-semibold">${p.name}</p><p class="text-gray-500">₹${p.price} × ${qty}</p></div>
+            <div class="flex items-center gap-2">
+              <button onclick="changeQty('${id}', -1)" class="border px-2 py-0.5 rounded">-</button>
+              <span>${qty}</span>
+              <button onclick="changeQty('${id}', 1)" class="border px-2 py-0.5 rounded">+</button>
+            </div>
+          </div>`;
+        }).join('');
       }
+      document.getElementById('cartTotal').textContent = `₹${total}`;
+      document.getElementById('cartModal').classList.remove('hidden');
     }
-
-    function renderCartDrawer() {
-      const s = getCartSummary();
-      $('cartItemsContainer').innerHTML = s.lines.length ? s.lines.map(item => `
-        <div class="flex items-center justify-between gap-2 bg-gray-50 p-2 rounded-xl border border-gray-200">
-          <img src="${item.image}" class="w-11 h-11 rounded-lg object-cover shrink-0" />
-          <div class="flex-1 min-w-0">
-            <div class="text-xs font-bold text-gray-900 truncate">${item.name}</div>
-            <div class="text-[11px] text-gray-600">₹${item.price} × ${item.qty} = <b>₹${item.price * item.qty}</b></div>
-          </div>
-          <div class="flex items-center bg-emerald-700 text-white rounded-lg text-xs font-bold">
-            <button data-cdec="${item.id}" class="px-2 py-1">−</button>
-            <span class="px-1">${item.qty}</span>
-            <button data-cinc="${item.id}" class="px-2 py-1">+</button>
-          </div>
-        </div>
-      `).join('') : '<div class="text-center text-xs text-gray-500 py-4">Cart is empty.</div>';
-
-      $('cartItemsContainer').querySelectorAll('[data-cdec]').forEach(b => b.onclick = () => updateCart(b.dataset.cdec, -1));
-      $('cartItemsContainer').querySelectorAll('[data-cinc]').forEach(b => b.onclick = () => updateCart(b.dataset.cinc, 1));
-      $('billItems').textContent = `₹${s.itemsTotal}`;
-      $('billDelivery').textContent = s.delivery === 0 ? 'FREE' : `₹${s.delivery}`;
-      $('billSavings').textContent = `₹${s.savings}`;
-      $('billTotal').textContent = `₹${s.total}`;
+    function changeQty(id, delta) {
+      cart[id] = Math.max(0, (cart[id] || 0) + delta);
+      updateCartBadge();
+      openCart();
     }
-
-    // Place Order to Firestore
-    $('checkoutForm').onsubmit = async e => {
-      e.preventDefault();
-      const s = getCartSummary();
-      if (!s.lines.length) return toast('Add items to cart first!');
-      $('placeOrderBtn').disabled = true;
-      $('placeOrderBtn').textContent = 'Placing order...';
-      try {
-        await addDoc(collection(db, 'orders'), {
-          customerName: $('custName').value.trim(),
-          phone: $('custPhone').value.trim(),
-          address: $('custAddress').value.trim(),
-          eventTime: $('custTime').value.trim(),
-          items: s.lines.map(i => ({ name: i.name, price: i.price, qty: i.qty })),
-          total: s.total,
-          status: 'Pending',
-          createdAt: Date.now()
-        });
-        state.cart = {};
-        localStorage.removeItem('ck_cart');
-        $('checkoutForm').reset();
-        $('cartDrawer').classList.add('hidden');
-        renderStore();
-        toast('Order placed! We will contact you shortly.');
-      } catch (err) {
-        alert('Could not place order. Check Firestore rules (test mode): ' + err.message);
-      } finally {
-        $('placeOrderBtn').disabled = false;
-        $('placeOrderBtn').textContent = 'Place Order Now';
-      }
-    };
-
-    // Compress uploaded photo so it stores cleanly inside Firestore
-    $('pImageFile').onchange = e => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const max = 500;
-          let w = img.width, h = img.height;
-          if (w > max || h > max) {
-            if (w > h) { h = Math.round(h * max / w); w = max; }
-            else { w = Math.round(w * max / h); h = max; }
-          }
-          canvas.width = w; canvas.height = h;
-          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-          state.uploadedImageData = canvas.toDataURL('image/jpeg', 0.72);
-          $('imgPreview').src = state.uploadedImageData;
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
-    };
-
-    $('pImageUrl').oninput = e => {
-      if (e.target.value.trim()) {
-        state.uploadedImageData = '';
-        $('imgPreview').src = e.target.value.trim();
-      }
-    };
-
-    // Save Product
-    $('productForm').onsubmit = async e => {
-      e.preventDefault();
-      const editId = $('editProductId').value;
-      const payload = {
-        name: $('pName').value.trim(),
-        price: Number($('pPrice').value),
-        mrp: Number($('pMrp').value || $('pPrice').value),
-        category: $('pCategory').value,
-        pack: $('pPack').value.trim() || '1 set',
-        stock: Number($('pStock').value || 10),
-        eta: $('pEta').value.trim() || 'Same Day',
-        image: state.uploadedImageData || $('pImageUrl').value.trim() || 'https://placehold.co/300x300/f3f4f6/9ca3af?text=Decor'
-      };
-      try {
-        if (editId && !editId.startsWith('d')) {
-          await updateDoc(doc(db, 'products', editId), payload);
-          toast('Product updated live!');
-        } else {
-          await addDoc(collection(db, 'products'), { ...payload, createdAt: Date.now() });
-          toast('Product added live!');
-        }
-        resetProductForm();
-      } catch (err) {
-        alert('Error saving product. Check Firestore rules: ' + err.message);
-      }
-    };
-
-    function resetProductForm() {
-      $('productForm').reset();
-      $('editProductId').value = '';
-      state.uploadedImageData = '';
-      $('imgPreview').src = 'https://placehold.co/120x120/f3f4f6/9ca3af?text=Photo';
-      $('formTitle').textContent = 'Add New Decoration Item';
-      $('saveProductBtn').textContent = 'Save & Publish Live';
-      $('cancelEditBtn').classList.add('hidden');
-    }
-    $('cancelEditBtn').onclick = resetProductForm;
-
-    function renderAdminProducts() {
-      $('adminProductList').innerHTML = state.products.map(p => `
-        <div class="bg-white p-2.5 rounded-xl border border-gray-200 flex items-center gap-2.5">
-          <img src="${p.image}" class="w-12 h-12 rounded-lg object-cover shrink-0" />
-          <div class="flex-1 min-w-0">
-            <div class="text-xs font-bold text-gray-900 truncate">${p.name}</div>
-            <div class="text-[11px] text-gray-600">₹${p.price} • ${p.category} • ${p.pack}</div>
-          </div>
-          <button data-edit="${p.id}" class="text-xs font-bold text-blue-600 px-2 py-1">Edit</button>
-          <button data-del="${p.id}" class="text-xs font-bold text-red-600 px-2 py-1">Del</button>
-        </div>
-      `).join('');
-
-      document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => {
-        const p = state.products.find(x => x.id === b.dataset.edit);
-        if (!p) return;
-        $('editProductId').value = p.id;
-        $('pName').value = p.name;
-        $('pPrice').value = p.price;
-        $('pMrp').value = p.mrp || p.price;
-        $('pCategory').value = p.category;
-        $('pPack').value = p.pack || '';
-        $('pStock').value = p.stock ?? 10;
-        $('pEta').value = p.eta || 'Same Day';
-        $('imgPreview').src = p.image || '';
-        if (p.image && p.image.startsWith('data:')) { state.uploadedImageData = p.image; $('pImageUrl').value = ''; }
-        else { state.uploadedImageData = ''; $('pImageUrl').value = p.image || ''; }
-        $('formTitle').textContent = 'Edit Item';
-        $('saveProductBtn').textContent = 'Update Live';
-        $('cancelEditBtn').classList.remove('hidden');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+    async function placeOrder() {
+      const name = document.getElementById('custName').value.trim();
+      const phone = document.getElementById('custPhone').value.trim();
+      const address = document.getElementById('custAddress').value.trim();
+      const items = Object.entries(cart).filter(([_, q]) => q > 0).map(([id, qty]) => {
+        const p = products.find(x => x.id === id);
+        return { id, name: p?.name || 'Item', price: p?.price || 0, qty };
       });
-
-      document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
-        if (!confirm('Delete this item?')) return;
-        await deleteDoc(doc(db, 'products', b.dataset.del));
-        toast('Deleted');
+      if (!items.length) return alert('Add at least one item to your cart.');
+      if (!name || !phone || !address) return alert('Please fill name, phone, and address.');
+      const total = items.reduce((sum, i) => sum + i.price * i.qty, 0);
+      await db.collection('orders').add({
+        name, phone, address, items, total,
+        status: 'New',
+        createdAt: new Date().toISOString()
       });
+      cart = {};
+      updateCartBadge();
+      closeModal('cartModal');
+      alert('Order placed successfully! We will contact you shortly.');
     }
 
-    function renderAdminOrders() {
-      if (!state.orders.length) {
-        $('ordersList').innerHTML = '<div class="text-center text-xs text-gray-500 py-8 bg-white rounded-2xl border border-gray-200">No orders received yet.</div>';
+    // Admin Auth
+    function openAdminWithAuth() {
+      if (auth.currentUser && auth.currentUser.email === ADMIN_EMAIL) {
+        openAdminPanel();
         return;
       }
-      $('ordersList').innerHTML = state.orders.map(o => `
-        <div class="bg-white p-3.5 rounded-2xl border border-gray-200 space-y-1.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold text-gray-900">${o.customerName}</span>
-            <select data-status="${o.id}" class="text-[11px] font-bold border border-gray-200 rounded-lg px-2 py-1 bg-gray-50">
-              ${['Pending', 'Packed', 'Out for Delivery', 'Delivered'].map(st => `<option ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
-            </select>
-          </div>
-          <div class="text-xs text-emerald-700 font-semibold"><a href="tel:${o.phone}">📞 ${o.phone}</a></div>
-          <div class="text-xs text-gray-600">📍 ${o.address} ${o.eventTime ? `• 🕒 ${o.eventTime}` : ''}</div>
-          <div class="text-xs bg-gray-50 p-2 rounded-lg text-gray-700">
-            ${(o.items || []).map(i => `${i.qty}× ${i.name} (₹${i.price * i.qty})`).join('<br>')}
-          </div>
-          <div class="text-xs font-extrabold text-right text-gray-900">Total: ₹${o.total}</div>
-        </div>
-      `).join('');
-
-      document.querySelectorAll('[data-status]').forEach(sel => sel.onchange = async () => {
-        await updateDoc(doc(db, 'orders', sel.dataset.status), { status: sel.value });
-        toast('Order status updated');
+      document.getElementById('adminLoginError').classList.add('hidden');
+      document.getElementById('adminPassword').value = '';
+      document.getElementById('adminLoginModal').classList.remove('hidden');
+    }
+    async function submitAdminLogin() {
+      const email = document.getElementById('adminEmail').value.trim();
+      const password = document.getElementById('adminPassword').value;
+      const errEl = document.getElementById('adminLoginError');
+      errEl.classList.add('hidden');
+      try {
+        await auth.signInWithEmailAndPassword(email, password);
+        closeModal('adminLoginModal');
+        openAdminPanel();
+      } catch (e) {
+        errEl.textContent = 'Wrong email or password. Try again.';
+        errEl.classList.remove('hidden');
+      }
+    }
+    async function logoutAdmin() {
+      await auth.signOut();
+      closeModal('adminModal');
+    }
+    function openAdminPanel() {
+      document.getElementById('adminModal').classList.remove('hidden');
+      loadAdminOrders();
+    }
+    function switchAdminTab(tab) {
+      ['products', 'orders', 'settings'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
       });
+      if (tab === 'orders') loadAdminOrders();
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
     }
 
-    // Save Storefront Text Settings
-    $('settingsForm').onsubmit = async e => {
-      e.preventDefault();
-      await setDoc(doc(db, 'settings', 'store'), {
-        storeName: $('setStoreName').value.trim(),
-        tagline: $('setTagline').value.trim(),
-        announcement: $('setAnnouncement').value.trim()
+    // Admin Products CRUD
+    async function saveProduct() {
+      const id = document.getElementById('pId').value;
+      const data = {
+        name: document.getElementById('pName').value.trim(),
+        price: Number(document.getElementById('pPrice').value || 0),
+        mrp: Number(document.getElementById('pMrp').value || 0),
+        category: document.getElementById('pCat').value,
+        stock: Number(document.getElementById('pStock').value || 0),
+        unit: document.getElementById('pUnit').value.trim() || '1 pc',
+        image: document.getElementById('pImg').value.trim()
+      };
+      if (!data.name || !data.price) return alert('Enter product name and price.');
+      if (id) {
+        await db.collection('products').doc(id).set(data);
+      } else {
+        await db.collection('products').add(data);
+      }
+      clearProductForm();
+    }
+    function editProduct(id) {
+      const p = products.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('pId').value = p.id;
+      document.getElementById('pName').value = p.name || '';
+      document.getElementById('pPrice').value = p.price || '';
+      document.getElementById('pMrp').value = p.mrp || '';
+      document.getElementById('pCat').value = p.category || 'Birthday';
+      document.getElementById('pStock').value = p.stock ?? '';
+      document.getElementById('pUnit').value = p.unit || '';
+      document.getElementById('pImg').value = p.image || '';
+    }
+    async function deleteProduct(id) {
+      if (confirm('Delete this product?')) {
+        await db.collection('products').doc(id).delete();
+      }
+    }
+    function clearProductForm() {
+      ['pId','pName','pPrice','pMrp','pStock','pUnit','pImg'].forEach(i => document.getElementById(i).value = '');
+    }
+    function renderAdminProducts() {
+      const el = document.getElementById('adminProductList');
+      if (!el) return;
+      el.innerHTML = products.map(p => `
+        <div class="flex items-center justify-between border rounded-lg p-2.5 text-xs">
+          <div><p class="font-semibold">${p.name}</p><p class="text-gray-500">₹${p.price} · ${p.category} · ${p.stock ?? 0} left</p></div>
+          <div class="flex gap-1.5">
+            <button onclick="editProduct('${p.id}')" class="border px-2 py-1 rounded text-blue-600 font-medium">Edit</button>
+            <button onclick="deleteProduct('${p.id}')" class="border px-2 py-1 rounded text-red-600 font-medium">Delete</button>
+          </div>
+        </div>`).join('');
+    }
+    function loadAdminOrders() {
+      db.collection('orders').orderBy('createdAt', 'desc').get().then(snap => {
+        const el = document.getElementById('adminOrdersList');
+        if (snap.empty) {
+          el.innerHTML = '<p class="text-gray-500">No orders yet.</p>';
+          return;
+        }
+        el.innerHTML = snap.docs.map(doc => {
+          const o = doc.data();
+          const itemsStr = (o.items || []).map(i => `${i.name} × ${i.qty}`).join(', ');
+          return `<div class="border rounded-xl p-3 bg-gray-50">
+            <div class="flex justify-between font-bold"><span>${o.name}</span><span>₹${o.total}</span></div>
+            <p class="text-gray-600">${o.phone} · ${o.address}</p>
+            <p class="text-gray-500 mt-1">${itemsStr}</p>
+          </div>`;
+        }).join('');
       });
-      toast('Store text updated live!');
-    };
-
-    // UI Controls
-    $('searchInput').oninput = e => {
-      state.search = e.target.value;
-      $('clearSearchBtn').classList.toggle('hidden', !state.search);
-      renderStore();
-    };
-    $('clearSearchBtn').onclick = () => { $('searchInput').value = ''; state.search = ''; $('clearSearchBtn').classList.add('hidden'); renderStore(); };
-    $('sortSelect').onchange = e => { state.sort = e.target.value; renderStore(); };
-    document.querySelectorAll('.budget-btn').forEach(btn => btn.onclick = () => {
-      state.budget = btn.dataset.budget;
-      document.querySelectorAll('.budget-btn').forEach(b => b.className = 'budget-btn shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full border border-gray-200 bg-white text-gray-700');
-      btn.className = 'budget-btn shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full border border-emerald-600 bg-emerald-50 text-emerald-700';
-      renderStore();
-    });
-
-    $('adminToggleBtn').onclick = () => { $('storeView').classList.add('hidden'); $('adminView').classList.remove('hidden'); $('cartPill').classList.add('hidden'); };
-    $('backToStoreBtn').onclick = () => { $('adminView').classList.add('hidden'); $('storeView').classList.remove('hidden'); updateCartUI(); };
-
-    document.querySelectorAll('.admin-tab').forEach(tab => tab.onclick = () => {
-      document.querySelectorAll('.admin-tab').forEach(t => t.className = 'admin-tab flex-1 py-2 text-xs font-bold rounded-xl bg-white text-gray-700 border border-gray-200');
-      tab.className = 'admin-tab flex-1 py-2 text-xs font-bold rounded-xl bg-gray-900 text-white';
-      ['products', 'orders', 'settings'].forEach(k => $(`tab-${k}`).classList.toggle('hidden', k !== tab.dataset.tab));
-    });
-
-    $('cartPill').onclick = () => { renderCartDrawer(); $('cartDrawer').classList.remove('hidden'); };
-    $('closeCartBtn').onclick = () => $('cartDrawer').classList.add('hidden');
-
-    renderCategories();
-    applySettings();
-    renderStore();
+    }
+    async function saveBanner() {
+      const banner = document.getElementById('bannerInput').value.trim();
+      await db.collection('settings').doc('store').set({ banner }, { merge: true });
+      alert('Banner updated live!');
+    }
   </script>
 </body>
 </html>
