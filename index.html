@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CelebrationKart — Party & Decoration Store</title>
+  <title>CelebrationKart — Cakes, Party & Decoration Store</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Firebase Compat SDKs (App, Firestore, Auth) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -14,7 +14,7 @@
 
   <!-- Announcement Banner -->
   <div id="announcementBar" class="bg-emerald-700 text-white text-center text-xs font-medium py-1.5 px-3">
-    Same-day delivery in Indirapuram! Free shipping on orders above ₹499.
+    Same-day delivery in Indirapuram! 100% Pure-Veg Cakes & Party Decorations.
   </div>
 
   <!-- Header -->
@@ -25,7 +25,7 @@
           <h1 class="text-lg font-extrabold tracking-tight text-gray-900">CelebrationKart</h1>
           <span id="syncDot" class="w-2.5 h-2.5 rounded-full bg-yellow-400" title="Connecting to Firebase..."></span>
         </div>
-        <p class="text-[11px] text-gray-500">Birthday, Anniversary & Theme Decorations delivered fast</p>
+        <p class="text-[11px] text-gray-500">Pure-Veg Cakes, Birthday, Anniversary & Theme Decorations</p>
       </div>
       <div class="flex items-center gap-2">
         <button id="cartBtn" onclick="openCart()" class="relative bg-emerald-600 text-white text-xs font-semibold px-3 py-2 rounded-lg">
@@ -40,13 +40,15 @@
 
     <!-- Search -->
     <div class="max-w-4xl mx-auto mt-3">
-      <input id="searchInput" type="text" oninput="renderProducts()" placeholder="Search birthday, anniversary, balloons..."
+      <input id="searchInput" type="text" oninput="renderProducts()" placeholder="Search cakes, customized cakes, birthday, balloons..."
         class="w-full bg-gray-100 border border-gray-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
     </div>
 
     <!-- Category Pills -->
     <div class="max-w-4xl mx-auto mt-2.5 flex gap-2 overflow-x-auto pb-1">
       <button onclick="setCategory('All')" class="cat-btn bg-gray-900 text-white text-xs font-medium px-3.5 py-1.5 rounded-full whitespace-nowrap">All</button>
+      <button onclick="setCategory('Regular Cakes')" class="cat-btn bg-white border border-gray-300 text-gray-700 text-xs font-medium px-3.5 py-1.5 rounded-full whitespace-nowrap">Regular Cakes</button>
+      <button onclick="setCategory('Customized Cakes')" class="cat-btn bg-white border border-gray-300 text-gray-700 text-xs font-medium px-3.5 py-1.5 rounded-full whitespace-nowrap">Customized Cakes</button>
       <button onclick="setCategory('Birthday')" class="cat-btn bg-white border border-gray-300 text-gray-700 text-xs font-medium px-3.5 py-1.5 rounded-full whitespace-nowrap">Birthday</button>
       <button onclick="setCategory('Anniversary')" class="cat-btn bg-white border border-gray-300 text-gray-700 text-xs font-medium px-3.5 py-1.5 rounded-full whitespace-nowrap">Anniversary</button>
       <button onclick="setCategory('Theme')" class="cat-btn bg-white border border-gray-300 text-gray-700 text-xs font-medium px-3.5 py-1.5 rounded-full whitespace-nowrap">Theme</button>
@@ -60,6 +62,7 @@
         <button onclick="setBudget('all')" class="budget-btn border border-emerald-600 text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full whitespace-nowrap">All</button>
         <button onclick="setBudget('under199')" class="budget-btn border border-gray-300 text-gray-600 px-2.5 py-1 rounded-full whitespace-nowrap">Below ₹199</button>
         <button onclick="setBudget('200to299')" class="budget-btn border border-gray-300 text-gray-600 px-2.5 py-1 rounded-full whitespace-nowrap">₹200 - ₹299</button>
+        <button onclick="setBudget('300plus')" class="budget-btn border border-gray-300 text-gray-600 px-2.5 py-1 rounded-full whitespace-nowrap">₹300+</button>
       </div>
       <select id="sortSelect" onchange="renderProducts()" class="border border-gray-300 rounded-lg px-2 py-1 text-xs bg-white">
         <option value="default">Sort</option>
@@ -105,6 +108,7 @@
         <input id="custName" type="text" placeholder="Your Full Name" class="w-full border rounded-lg px-3 py-2 text-sm" />
         <input id="custPhone" type="tel" placeholder="Mobile / WhatsApp Number" class="w-full border rounded-lg px-3 py-2 text-sm" />
         <textarea id="custAddress" rows="2" placeholder="Delivery Address (e.g. Indirapuram, Ghaziabad)" class="w-full border rounded-lg px-3 py-2 text-sm"></textarea>
+        <input id="custNote" type="text" placeholder="Optional: Message on Cake / Custom Design Note" class="w-full border rounded-lg px-3 py-2 text-sm" />
         <button onclick="placeOrder()" class="w-full bg-emerald-600 text-white font-semibold py-2.5 rounded-xl text-sm">
           Place Order & Send on WhatsApp
         </button>
@@ -171,13 +175,15 @@
         <div class="bg-gray-50 p-3.5 rounded-xl border space-y-2">
           <h3 class="text-xs font-bold text-gray-700">Add / Edit Product</h3>
           <input id="pId" type="hidden" />
-          <input id="pName" type="text" placeholder="Product Name" class="w-full border rounded-lg px-3 py-2 text-xs bg-white" />
+          <input id="pName" type="text" placeholder="Product Name (e.g. Chocolate Truffle Cake)" class="w-full border rounded-lg px-3 py-2 text-xs bg-white" />
           <div class="grid grid-cols-2 gap-2">
             <input id="pPrice" type="number" placeholder="Selling Price (₹)" class="border rounded-lg px-3 py-2 text-xs bg-white" />
             <input id="pMrp" type="number" placeholder="MRP (₹)" class="border rounded-lg px-3 py-2 text-xs bg-white" />
           </div>
           <div class="grid grid-cols-2 gap-2">
             <select id="pCat" class="border rounded-lg px-3 py-2 text-xs bg-white">
+              <option>Regular Cakes</option>
+              <option>Customized Cakes</option>
               <option>Birthday</option>
               <option>Anniversary</option>
               <option>Theme</option>
@@ -185,10 +191,10 @@
             </select>
             <input id="pStock" type="number" placeholder="Stock left" class="border rounded-lg px-3 py-2 text-xs bg-white" />
           </div>
-          <input id="pUnit" type="text" placeholder="Pack info (e.g. 54 pcs, 1 set)" class="w-full border rounded-lg px-3 py-2 text-xs bg-white" />
+          <input id="pUnit" type="text" placeholder="Weight / Pack info (e.g. 500g, 1 kg, 1 pc)" class="w-full border rounded-lg px-3 py-2 text-xs bg-white" />
           <input id="pImg" type="text" placeholder="Default Image URL (https://...)" class="w-full border rounded-lg px-3 py-2 text-xs bg-white" />
           <div>
-            <label class="block text-[11px] font-semibold text-gray-600 mb-1">Colour Variants (optional — 1 per line: <span class="font-mono">Colour | Image URL</span>)</label>
+            <label class="block text-[11px] font-semibold text-gray-600 mb-1">Colour / Flavour Variants (optional — 1 per line: <span class="font-mono">Name | Image URL</span>)</label>
             <textarea id="pVariants" rows="3" placeholder="Gold | https://...&#10;Silver | https://...&#10;Rose Gold | https://..." class="w-full border rounded-lg px-3 py-2 text-xs bg-white font-mono"></textarea>
           </div>
           <div class="flex gap-2">
@@ -248,9 +254,11 @@
       if (n.includes('pink')) return '#ec4899';
       if (n.includes('red')) return '#ef4444';
       if (n.includes('blue')) return '#3b82f6';
-      if (n.includes('purple') || n.includes('violet')) return '#8b5cf6';
+      if (n.includes('purple') || n.includes('violet') || n.includes('lavender')) return '#8b5cf6';
       if (n.includes('green')) return '#10b981';
-      if (n.includes('yellow')) return '#eab308';
+      if (n.includes('yellow') || n.includes('pineapple') || n.includes('mango')) return '#eab308';
+      if (n.includes('choco') || n.includes('truffle')) return '#5c3a21';
+      if (n.includes('peach')) return '#fb923c';
       return '#6b7280';
     }
 
@@ -348,7 +356,8 @@
       document.querySelectorAll('.budget-btn').forEach(btn => {
         const match = (b === 'all' && btn.textContent === 'All') ||
           (b === 'under199' && btn.textContent.includes('199')) ||
-          (b === '200to299' && btn.textContent.includes('200'));
+          (b === '200to299' && btn.textContent.includes('200')) ||
+          (b === '300plus' && btn.textContent.includes('300'));
         btn.className = match
           ? 'budget-btn border border-emerald-600 text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full whitespace-nowrap'
           : 'budget-btn border border-gray-300 text-gray-600 px-2.5 py-1 rounded-full whitespace-nowrap';
@@ -368,7 +377,10 @@
         const catOk = activeCategory === 'All' || p.category === activeCategory;
         const searchOk = !q || (p.name || '').toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q);
         const price = Number(p.price || 0);
-        const budOk = activeBudget === 'all' || (activeBudget === 'under199' && price < 200) || (activeBudget === '200to299' && price >= 200 && price <= 299);
+        const budOk = activeBudget === 'all' ||
+          (activeBudget === 'under199' && price < 200) ||
+          (activeBudget === '200to299' && price >= 200 && price <= 299) ||
+          (activeBudget === '300plus' && price >= 300);
         return catOk && searchOk && budOk;
       });
       if (sort === 'low') list.sort((a, b) => a.price - b.price);
@@ -389,6 +401,7 @@
         const imgUrl = (activeVar && activeVar.image) ? activeVar.image : (p.image || 'https://via.placeholder.com/300x200?text=No+Image');
         const activeColor = activeVar ? activeVar.color : '';
         const off = p.mrp && p.mrp > p.price ? `₹${p.mrp - p.price} OFF` : '';
+        const isCake = (p.category || '').toLowerCase().includes('cake');
 
         const variantHtml = variants.length ? `
           <div class="flex flex-wrap gap-1 mt-1.5 mb-1">
@@ -407,7 +420,7 @@
             <div class="p-3 flex-1 flex flex-col justify-between">
               <div>
                 <div class="flex items-center justify-between mb-1">
-                  <span class="text-[10px] bg-gray-100 px-1.5 py-0.5 rounded font-medium text-gray-600">${p.unit || '1 pc'}</span>
+                  <span class="text-[10px] ${isCake ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-gray-100 text-gray-600'} px-1.5 py-0.5 rounded font-medium">${isCake ? 'Pure Veg · ' : ''}${p.unit || '1 pc'}</span>
                   <button onclick="addToCart('${p.id}')" class="border border-emerald-600 text-emerald-700 text-[11px] font-bold px-2.5 py-0.5 rounded-md hover:bg-emerald-50">ADD</button>
                 </div>
                 <div class="flex items-baseline gap-1.5">
@@ -419,7 +432,7 @@
                 ${variantHtml}
               </div>
               <div class="flex items-center justify-between text-[10px] text-gray-500 mt-2">
-                <span>Same Day</span>
+                <span>${p.category === 'Customized Cakes' ? 'Custom Order' : 'Same Day'}</span>
                 <span>${p.stock ?? 0} left</span>
               </div>
             </div>
@@ -487,6 +500,7 @@
       const name = document.getElementById('custName').value.trim();
       const phone = document.getElementById('custPhone').value.trim();
       const address = document.getElementById('custAddress').value.trim();
+      const note = document.getElementById('custNote').value.trim();
       const items = Object.entries(cart).filter(([_, q]) => q > 0).map(([key, qty]) => {
         const { id, color } = parseCartKey(key);
         const p = products.find(x => x.id === id);
@@ -497,7 +511,7 @@
       const total = items.reduce((sum, i) => sum + i.price * i.qty, 0);
 
       const docRef = await db.collection('orders').add({
-        name, phone, address, items, total,
+        name, phone, address, note, items, total,
         status: 'New',
         createdAt: new Date().toISOString()
       });
@@ -514,10 +528,12 @@
         `*Total: ₹${total}*\n` +
         `Name: ${name}\n` +
         `Phone: ${phone}\n` +
-        `Address: ${address}`;
+        `Address: ${address}` +
+        (note ? `\nCake/Design Note: ${note}` : '');
       const waUrl = `https://wa.me/${SHOP_WHATSAPP}?text=${encodeURIComponent(msg)}`;
 
       cart = {};
+      document.getElementById('custNote').value = '';
       updateCartBadge();
       closeModal('cartModal');
       document.getElementById('successOrderCode').textContent = orderCode;
@@ -572,7 +588,6 @@
       document.getElementById(id).classList.add('hidden');
     }
 
-    // Parse "Colour | Image URL" lines from textarea
     function parseVariantsText(text) {
       return (text || '').split('\n').map(line => line.trim()).filter(Boolean).map(line => {
         const parts = line.split('|');
@@ -583,7 +598,6 @@
       }).filter(Boolean);
     }
 
-    // Admin Products CRUD
     async function saveProduct() {
       const id = document.getElementById('pId').value;
       const variants = parseVariantsText(document.getElementById('pVariants').value);
@@ -612,7 +626,7 @@
       document.getElementById('pName').value = p.name || '';
       document.getElementById('pPrice').value = p.price || '';
       document.getElementById('pMrp').value = p.mrp || '';
-      document.getElementById('pCat').value = p.category || 'Birthday';
+      document.getElementById('pCat').value = p.category || 'Regular Cakes';
       document.getElementById('pStock').value = p.stock ?? '';
       document.getElementById('pUnit').value = p.unit || '';
       document.getElementById('pImg').value = p.image || '';
@@ -635,7 +649,7 @@
           <div class="flex items-center justify-between border rounded-lg p-2.5 text-xs">
             <div>
               <p class="font-semibold">${p.name}</p>
-              <p class="text-gray-500">₹${p.price} · ${p.category} · ${p.stock ?? 0} left${vCount ? ` · ${vCount} colours` : ''}</p>
+              <p class="text-gray-500">₹${p.price} · ${p.category} · ${p.stock ?? 0} left${vCount ? ` · ${vCount} variants` : ''}</p>
             </div>
             <div class="flex gap-1.5">
               <button onclick="editProduct('${p.id}')" class="border px-2 py-1 rounded text-blue-600 font-medium">Edit</button>
@@ -667,6 +681,7 @@
           <p class="font-bold text-emerald-700">₹${o.total}</p>
           <p class="text-gray-600">${o.phone} · ${o.address}</p>
           <p class="text-gray-500">${itemsStr}</p>
+          ${o.note ? `<p class="text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-1">Note: ${o.note}</p>` : ''}
           <div class="flex flex-wrap gap-1.5 pt-1">
             <a href="${waCust}" target="_blank" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg font-medium">WhatsApp Customer</a>
             <button onclick="updateOrderStatus('${doc.id}', 'Delivered')" class="border border-emerald-600 text-emerald-700 px-2 py-1 rounded-lg">Mark Delivered</button>
