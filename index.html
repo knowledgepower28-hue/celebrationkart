@@ -78,6 +78,18 @@
     <p id="emptyMsg" class="hidden text-center text-gray-500 text-sm py-10">No matching products found.</p>
   </main>
 
+  <!-- Full-Screen Photo Lightbox Modal -->
+  <div id="imageLightbox" onclick="closeModal('imageLightbox')" class="hidden fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-center p-4">
+    <button onclick="closeModal('imageLightbox')" class="absolute top-4 right-4 bg-white/20 text-white text-sm font-bold px-3.5 py-1.5 rounded-full">
+      ✕ Close
+    </button>
+    <img id="lightboxImg" src="" onclick="event.stopPropagation()" class="max-w-full max-h-[75vh] object-contain rounded-xl shadow-2xl bg-white" />
+    <div onclick="event.stopPropagation()" class="mt-3 text-center text-white">
+      <p id="lightboxTitle" class="text-sm font-bold"></p>
+      <p id="lightboxSub" class="text-xs text-gray-300 mt-0.5"></p>
+    </div>
+  </div>
+
   <!-- Floating Last Order Bar (with Cancel on WhatsApp) -->
   <div id="lastOrderBar" class="hidden fixed bottom-3 left-3 right-3 max-w-4xl mx-auto z-20 bg-white border border-gray-200 shadow-lg rounded-2xl p-3 flex items-center justify-between gap-2">
     <div class="text-xs">
@@ -177,8 +189,8 @@
           <input id="pId" type="hidden" />
           <input id="pName" type="text" placeholder="Product Name (e.g. Chocolate Truffle Cake)" class="w-full border rounded-lg px-3 py-2 text-xs bg-white" />
           <div class="grid grid-cols-2 gap-2">
-            <input id="pPrice" type="number" placeholder="Selling Price (₹)" class="border rounded-lg px-3 py-2 text-xs bg-white" />
-            <input id="pMrp" type="number" placeholder="MRP (₹)" class="border rounded-lg px-3 py-2 text-xs bg-white" />
+            <input id="pPrice" type="number" placeholder="Base Selling Price (₹)" class="border rounded-lg px-3 py-2 text-xs bg-white" />
+            <input id="pMrp" type="number" placeholder="Base MRP (₹)" class="border rounded-lg px-3 py-2 text-xs bg-white" />
           </div>
           <div class="grid grid-cols-2 gap-2">
             <select id="pCat" class="border rounded-lg px-3 py-2 text-xs bg-white">
@@ -191,8 +203,12 @@
             </select>
             <input id="pStock" type="number" placeholder="Stock left" class="border rounded-lg px-3 py-2 text-xs bg-white" />
           </div>
-          <input id="pUnit" type="text" placeholder="Weight / Pack info (e.g. 500g, 1 kg, 1 pc)" class="w-full border rounded-lg px-3 py-2 text-xs bg-white" />
+          <input id="pUnit" type="text" placeholder="Base Weight / Pack info (e.g. 500g, 1 kg, 1 pc)" class="w-full border rounded-lg px-3 py-2 text-xs bg-white" />
           <input id="pImg" type="text" placeholder="Default Image URL (https://...)" class="w-full border rounded-lg px-3 py-2 text-xs bg-white" />
+          <div>
+            <label class="block text-[11px] font-semibold text-gray-600 mb-1">Cake Weight Prices (optional — 1 per line: <span class="font-mono">Weight | Price</span>)</label>
+            <textarea id="pWeights" rows="3" placeholder="500g | 400&#10;1kg | 750&#10;1.5kg | 1100&#10;2kg | 1450" class="w-full border rounded-lg px-3 py-2 text-xs bg-white font-mono"></textarea>
+          </div>
           <div>
             <label class="block text-[11px] font-semibold text-gray-600 mb-1">Colour / Flavour Variants (optional — 1 per line: <span class="font-mono">Name | Image URL</span>)</label>
             <textarea id="pVariants" rows="3" placeholder="Gold | https://...&#10;Silver | https://...&#10;Rose Gold | https://..." class="w-full border rounded-lg px-3 py-2 text-xs bg-white font-mono"></textarea>
@@ -237,8 +253,9 @@
     const auth = firebase.auth();
 
     let products = [];
-    let cart = {}; // key: `${id}__${color}`
+    let cart = {}; // key: `${id}__${label}`
     let selectedVariant = {}; // productId -> variant index
+    let selectedWeight = {}; // productId -> weight index
     let activeCategory = 'All';
     let activeBudget = 'all';
     let lastOrderUnsub = null;
@@ -260,6 +277,39 @@
       if (n.includes('choco') || n.includes('truffle')) return '#5c3a21';
       if (n.includes('peach')) return '#fb923c';
       return '#6b7280';
+    }
+
+    // Build weight options for cakes (uses custom Admin weights if set, else auto-calculates 500g / 1kg / 1.5kg / 2kg)
+    function getWeightOptions(p) {
+      const isCake = (p.category || '').toLowerCase().includes('cake');
+      if (Array.isArray(p.weights) && p.weights.length) return p.weights;
+      if (!isCake) return [];
+
+      const basePrice = Number(p.price || 0);
+      const baseMrp = Number(p.mrp || 0);
+      const unitStr = (p.unit || '').toLowerCase().replace(/\s+/g, '');
+      const isBaseHalfKg = unitStr.includes('500') || unitStr.includes('0.5');
+
+      const pricePerKg = isBaseHalfKg ? basePrice * 2 : basePrice;
+      const mrpPerKg = isBaseHalfKg ? baseMrp * 2 : baseMrp;
+
+      const list = [];
+      if (isBaseHalfKg) {
+        list.push({ label: '500g', price: basePrice, mrp: baseMrp });
+      } else {
+        list.push({ label: '500g', price: Math.round(pricePerKg * 0.55), mrp: baseMrp ? Math.round(mrpPerKg * 0.55) : 0 });
+      }
+      list.push({ label: '1kg', price: Math.round(pricePerKg), mrp: baseMrp ? Math.round(mrpPerKg) : 0 });
+      list.push({ label: '1.5kg', price: Math.round(pricePerKg * 1.5), mrp: baseMrp ? Math.round(mrpPerKg * 1.5) : 0 });
+      list.push({ label: '2kg', price: Math.round(pricePerKg * 2), mrp: baseMrp ? Math.round(mrpPerKg * 2) : 0 });
+      return list;
+    }
+
+    function openImageLightbox(url, title, sub) {
+      document.getElementById('lightboxImg').src = url;
+      document.getElementById('lightboxTitle').textContent = title || '';
+      document.getElementById('lightboxSub').textContent = sub || '';
+      document.getElementById('imageLightbox').classList.remove('hidden');
     }
 
     function refreshLastOrderBar() {
@@ -370,6 +420,11 @@
       renderProducts();
     }
 
+    function selectWeight(productId, idx) {
+      selectedWeight[productId] = idx;
+      renderProducts();
+    }
+
     function renderProducts() {
       const q = document.getElementById('searchInput').value.toLowerCase().trim();
       const sort = document.getElementById('sortSelect').value;
@@ -400,11 +455,35 @@
         const activeVar = variants[vIdx];
         const imgUrl = (activeVar && activeVar.image) ? activeVar.image : (p.image || 'https://via.placeholder.com/300x200?text=No+Image');
         const activeColor = activeVar ? activeVar.color : '';
-        const off = p.mrp && p.mrp > p.price ? `₹${p.mrp - p.price} OFF` : '';
+
+        const weightOpts = getWeightOptions(p);
+        const isBaseHalfKg = (p.unit || '').toLowerCase().replace(/\s+/g, '').includes('500');
+        const defaultWIdx = (weightOpts.length > 1 && !isBaseHalfKg && !Array.isArray(p.weights)) ? 1 : 0;
+        const wIdx = Math.min(selectedWeight[p.id] ?? defaultWIdx, Math.max(0, weightOpts.length - 1));
+        const activeWeight = weightOpts[wIdx];
+
+        const displayPrice = activeWeight ? activeWeight.price : p.price;
+        const displayMrp = activeWeight ? activeWeight.mrp : p.mrp;
+        const displayUnit = activeWeight ? activeWeight.label : (p.unit || '1 pc');
+        const off = displayMrp && displayMrp > displayPrice ? `₹${displayMrp - displayPrice} OFF` : '';
         const isCake = (p.category || '').toLowerCase().includes('cake');
 
-        const variantHtml = variants.length ? `
+        const safeName = (p.name || '').replace(/'/g, "\\'");
+        const safeImg = imgUrl.replace(/'/g, "\\'");
+        const subText = `${activeWeight ? activeWeight.label + ' · ' : ''}₹${displayPrice}${activeColor ? ' · ' + activeColor : ''}`;
+
+        const weightHtml = weightOpts.length ? `
           <div class="flex flex-wrap gap-1 mt-1.5 mb-1">
+            ${weightOpts.map((w, i) => `
+              <button type="button" onclick="selectWeight('${p.id}', ${i})"
+                class="px-2 py-0.5 rounded-md text-[10px] border font-medium ${i === wIdx ? 'border-emerald-700 bg-emerald-600 text-white' : 'border-gray-300 bg-white text-gray-700'}">
+                ${w.label}
+              </button>
+            `).join('')}
+          </div>` : '';
+
+        const variantHtml = variants.length ? `
+          <div class="flex flex-wrap gap-1 mt-1 mb-1">
             ${variants.map((v, i) => `
               <button type="button" onclick="selectColor('${p.id}', ${i})"
                 class="flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] border ${i === vIdx ? 'border-gray-900 bg-gray-900 text-white font-semibold' : 'border-gray-300 bg-white text-gray-700'}">
@@ -416,19 +495,23 @@
 
         return `
           <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden flex flex-col">
-            <img src="${imgUrl}" class="w-full h-36 object-cover bg-gray-100 transition-all" />
+            <div class="relative cursor-pointer" onclick="openImageLightbox('${safeImg}', '${safeName}', '${subText}')">
+              <img src="${imgUrl}" class="w-full h-36 object-cover bg-gray-100 transition-all" />
+              <span class="absolute bottom-1.5 right-1.5 bg-black/55 text-white text-[9px] px-1.5 py-0.5 rounded-full">Tap to zoom</span>
+            </div>
             <div class="p-3 flex-1 flex flex-col justify-between">
               <div>
                 <div class="flex items-center justify-between mb-1">
-                  <span class="text-[10px] ${isCake ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-gray-100 text-gray-600'} px-1.5 py-0.5 rounded font-medium">${isCake ? 'Pure Veg · ' : ''}${p.unit || '1 pc'}</span>
+                  <span class="text-[10px] ${isCake ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-gray-100 text-gray-600'} px-1.5 py-0.5 rounded font-medium">${isCake ? 'Pure Veg · ' : ''}${displayUnit}</span>
                   <button onclick="addToCart('${p.id}')" class="border border-emerald-600 text-emerald-700 text-[11px] font-bold px-2.5 py-0.5 rounded-md hover:bg-emerald-50">ADD</button>
                 </div>
                 <div class="flex items-baseline gap-1.5">
-                  <span class="font-bold text-sm">₹${p.price}</span>
-                  ${p.mrp ? `<span class="text-[11px] text-gray-400 line-through">₹${p.mrp}</span>` : ''}
+                  <span class="font-bold text-sm">₹${displayPrice}</span>
+                  ${displayMrp ? `<span class="text-[11px] text-gray-400 line-through">₹${displayMrp}</span>` : ''}
                 </div>
                 ${off ? `<p class="text-[10px] font-semibold text-blue-600">${off}</p>` : ''}
                 <h3 class="text-xs font-semibold text-gray-800 mt-1 line-clamp-2">${p.name}${activeColor ? ` <span class="text-gray-500 font-normal">(${activeColor})</span>` : ''}</h3>
+                ${weightHtml}
                 ${variantHtml}
               </div>
               <div class="flex items-center justify-between text-[10px] text-gray-500 mt-2">
@@ -442,45 +525,54 @@
 
     function addToCart(id) {
       const p = products.find(x => x.id === id);
-      const variants = p && Array.isArray(p.variants) && p.variants.length ? p.variants : [];
+      if (!p) return;
+
+      const variants = Array.isArray(p.variants) && p.variants.length ? p.variants : [];
       const vIdx = Math.min(selectedVariant[id] || 0, Math.max(0, variants.length - 1));
       const color = variants[vIdx] ? variants[vIdx].color : '';
-      const key = `${id}__${color}`;
-      cart[key] = (cart[key] || 0) + 1;
+
+      const weightOpts = getWeightOptions(p);
+      const isBaseHalfKg = (p.unit || '').toLowerCase().replace(/\s+/g, '').includes('500');
+      const defaultWIdx = (weightOpts.length > 1 && !isBaseHalfKg && !Array.isArray(p.weights)) ? 1 : 0;
+      const wIdx = Math.min(selectedWeight[id] ?? defaultWIdx, Math.max(0, weightOpts.length - 1));
+      const activeWeight = weightOpts[wIdx];
+
+      const labelParts = [];
+      if (activeWeight) labelParts.push(activeWeight.label);
+      if (color) labelParts.push(color);
+      const label = labelParts.join(', ');
+      const unitPrice = activeWeight ? Number(activeWeight.price) : Number(p.price || 0);
+
+      const key = `${id}__${label}`;
+      if (!cart[key]) {
+        cart[key] = { id, name: p.name, label, price: unitPrice, qty: 0 };
+      }
+      cart[key].qty += 1;
       updateCartBadge();
     }
 
     function updateCartBadge() {
-      const count = Object.values(cart).reduce((a, b) => a + b, 0);
+      const count = Object.values(cart).reduce((a, b) => a + (b.qty || 0), 0);
       document.getElementById('cartCount').textContent = count;
-    }
-
-    function parseCartKey(key) {
-      const idx = key.indexOf('__');
-      if (idx === -1) return { id: key, color: '' };
-      return { id: key.slice(0, idx), color: key.slice(idx + 2) };
     }
 
     function openCart() {
       const wrap = document.getElementById('cartItems');
       let total = 0;
-      const entries = Object.entries(cart).filter(([_, qty]) => qty > 0);
+      const entries = Object.entries(cart).filter(([_, item]) => item && item.qty > 0);
       if (!entries.length) {
         wrap.innerHTML = '<p class="text-xs text-gray-500">Your cart is empty.</p>';
       } else {
-        wrap.innerHTML = entries.map(([key, qty]) => {
-          const { id, color } = parseCartKey(key);
-          const p = products.find(x => x.id === id);
-          if (!p) return '';
-          total += p.price * qty;
+        wrap.innerHTML = entries.map(([key, item]) => {
+          total += item.price * item.qty;
           return `<div class="flex items-center justify-between text-xs border-b pb-2">
             <div>
-              <p class="font-semibold">${p.name}${color ? ` (${color})` : ''}</p>
-              <p class="text-gray-500">₹${p.price} × ${qty}</p>
+              <p class="font-semibold">${item.name}${item.label ? ` (${item.label})` : ''}</p>
+              <p class="text-gray-500">₹${item.price} × ${item.qty}</p>
             </div>
             <div class="flex items-center gap-2">
               <button onclick="changeQty('${key}', -1)" class="border px-2 py-0.5 rounded">-</button>
-              <span>${qty}</span>
+              <span>${item.qty}</span>
               <button onclick="changeQty('${key}', 1)" class="border px-2 py-0.5 rounded">+</button>
             </div>
           </div>`;
@@ -491,7 +583,9 @@
     }
 
     function changeQty(key, delta) {
-      cart[key] = Math.max(0, (cart[key] || 0) + delta);
+      if (!cart[key]) return;
+      cart[key].qty = Math.max(0, cart[key].qty + delta);
+      if (cart[key].qty === 0) delete cart[key];
       updateCartBadge();
       openCart();
     }
@@ -501,11 +595,9 @@
       const phone = document.getElementById('custPhone').value.trim();
       const address = document.getElementById('custAddress').value.trim();
       const note = document.getElementById('custNote').value.trim();
-      const items = Object.entries(cart).filter(([_, q]) => q > 0).map(([key, qty]) => {
-        const { id, color } = parseCartKey(key);
-        const p = products.find(x => x.id === id);
-        return { id, name: p?.name || 'Item', color, price: p?.price || 0, qty };
-      });
+      const items = Object.values(cart).filter(i => i && i.qty > 0).map(i => ({
+        id: i.id, name: i.name, color: i.label || '', price: i.price, qty: i.qty
+      }));
       if (!items.length) return alert('Add at least one item to your cart.');
       if (!name || !phone || !address) return alert('Please fill name, phone, and address.');
       const total = items.reduce((sum, i) => sum + i.price * i.qty, 0);
@@ -598,9 +690,21 @@
       }).filter(Boolean);
     }
 
+    function parseWeightsText(text) {
+      return (text || '').split('\n').map(line => line.trim()).filter(Boolean).map(line => {
+        const parts = line.split('|');
+        if (parts.length < 2) return null;
+        const label = parts[0].trim();
+        const price = Number(parts[1].trim());
+        const mrp = parts[2] ? Number(parts[2].trim()) : 0;
+        return label && price > 0 ? { label, price, mrp } : null;
+      }).filter(Boolean);
+    }
+
     async function saveProduct() {
       const id = document.getElementById('pId').value;
       const variants = parseVariantsText(document.getElementById('pVariants').value);
+      const weights = parseWeightsText(document.getElementById('pWeights').value);
       const data = {
         name: document.getElementById('pName').value.trim(),
         price: Number(document.getElementById('pPrice').value || 0),
@@ -609,7 +713,8 @@
         stock: Number(document.getElementById('pStock').value || 0),
         unit: document.getElementById('pUnit').value.trim() || '1 pc',
         image: document.getElementById('pImg').value.trim() || (variants[0]?.image || ''),
-        variants
+        variants,
+        weights
       };
       if (!data.name || !data.price) return alert('Enter product name and price.');
       if (id) {
@@ -630,6 +735,7 @@
       document.getElementById('pStock').value = p.stock ?? '';
       document.getElementById('pUnit').value = p.unit || '';
       document.getElementById('pImg').value = p.image || '';
+      document.getElementById('pWeights').value = (p.weights || []).map(w => `${w.label} | ${w.price}${w.mrp ? ' | ' + w.mrp : ''}`).join('\n');
       document.getElementById('pVariants').value = (p.variants || []).map(v => `${v.color} | ${v.image}`).join('\n');
     }
     async function deleteProduct(id) {
@@ -638,18 +744,19 @@
       }
     }
     function clearProductForm() {
-      ['pId','pName','pPrice','pMrp','pStock','pUnit','pImg','pVariants'].forEach(i => document.getElementById(i).value = '');
+      ['pId','pName','pPrice','pMrp','pStock','pUnit','pImg','pWeights','pVariants'].forEach(i => document.getElementById(i).value = '');
     }
     function renderAdminProducts() {
       const el = document.getElementById('adminProductList');
       if (!el) return;
       el.innerHTML = products.map(p => {
         const vCount = (p.variants || []).length;
+        const wCount = (p.weights || []).length;
         return `
           <div class="flex items-center justify-between border rounded-lg p-2.5 text-xs">
             <div>
               <p class="font-semibold">${p.name}</p>
-              <p class="text-gray-500">₹${p.price} · ${p.category} · ${p.stock ?? 0} left${vCount ? ` · ${vCount} variants` : ''}</p>
+              <p class="text-gray-500">₹${p.price} · ${p.category} · ${p.stock ?? 0} left${wCount ? ` · ${wCount} weights` : ''}${vCount ? ` · ${vCount} variants` : ''}</p>
             </div>
             <div class="flex gap-1.5">
               <button onclick="editProduct('${p.id}')" class="border px-2 py-1 rounded text-blue-600 font-medium">Edit</button>
