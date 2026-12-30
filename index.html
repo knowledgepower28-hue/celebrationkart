@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CelebrationKart — Cakes, Party & Decoration Store</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#047857" />
+  <link rel="apple-touch-icon" href="https://raw.githubusercontent.com/knowledgepower28-hue/celebrationkart/main/icon-192.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Firebase Compat SDKs (App, Firestore, Auth) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -27,11 +30,14 @@
         </div>
         <p class="text-[11px] text-gray-500">Pure-Veg Cakes, Birthday, Anniversary & Theme Decorations</p>
       </div>
-      <div class="flex items-center gap-2">
-        <button id="cartBtn" onclick="openCart()" class="relative bg-emerald-600 text-white text-xs font-semibold px-3 py-2 rounded-lg">
+      <div class="flex items-center gap-1.5">
+        <button id="installAppBtn" onclick="installCelebrationKart()" class="hidden bg-emerald-50 text-emerald-700 border border-emerald-300 text-xs font-semibold px-2.5 py-2 rounded-lg whitespace-nowrap">
+          📲 Install
+        </button>
+        <button id="cartBtn" onclick="openCart()" class="relative bg-emerald-600 text-white text-xs font-semibold px-3 py-2 rounded-lg whitespace-nowrap">
           Cart (<span id="cartCount">0</span>)
         </button>
-        <button onclick="openAdminWithAuth()" class="relative bg-gray-900 text-white text-xs font-semibold px-3 py-2 rounded-lg">
+        <button onclick="openAdminWithAuth()" class="relative bg-gray-900 text-white text-xs font-semibold px-3 py-2 rounded-lg whitespace-nowrap">
           Admin
           <span id="newOrderBadge" class="hidden -top-1.5 -right-1.5 absolute bg-red-600 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">!</span>
         </button>
@@ -279,7 +285,6 @@
       return '#6b7280';
     }
 
-    // Build weight options for cakes (uses custom Admin weights if set, else auto-calculates 500g / 1kg / 1.5kg / 2kg)
     function getWeightOptions(p) {
       const isCake = (p.category || '').toLowerCase().includes('cake');
       if (Array.isArray(p.weights) && p.weights.length) return p.weights;
@@ -806,6 +811,29 @@
       const banner = document.getElementById('bannerInput').value.trim();
       await db.collection('settings').doc('store').set({ banner }, { merge: true });
       alert('Banner updated live!');
+    }
+
+    // PWA: Register Service Worker & handle "Install App" prompt
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const btn = document.getElementById('installAppBtn');
+      if (btn) btn.classList.remove('hidden');
+    });
+
+    function installCelebrationKart() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.finally(() => {
+        deferredPrompt = null;
+        const btn = document.getElementById('installAppBtn');
+        if (btn) btn.classList.add('hidden');
+      });
     }
   </script>
 </body>
