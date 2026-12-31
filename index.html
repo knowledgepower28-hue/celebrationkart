@@ -228,8 +228,8 @@
       </div>
 
       <!-- Tab: Orders -->
-      <div id="tab-orders" class="hidden space-y-2">
-        <div id="adminOrdersList" class="space-y-2 text-xs"></div>
+      <div id="tab-orders" class="hidden space-y-3">
+        <div id="adminOrdersList" class="space-y-3 text-xs"></div>
       </div>
 
       <!-- Tab: Settings -->
@@ -239,6 +239,18 @@
         <button onclick="saveBanner()" class="bg-emerald-600 text-white text-xs font-semibold px-4 py-2 rounded-lg">Save Banner Live</button>
       </div>
     </div>
+  </div>
+
+  <!-- Order Details Modal (visual Zepto/JioMart style) -->
+  <div id="orderDetailsModal" class="hidden fixed inset-0 z-50 bg-gray-100 overflow-y-auto">
+    <div class="sticky top-0 bg-white border-b px-4 py-3 flex items-center justify-between">
+      <button onclick="closeModal('orderDetailsModal')" class="flex items-center gap-2 text-sm font-bold text-gray-900">
+        <span class="w-8 h-8 rounded-full border flex items-center justify-center text-base">‹</span>
+        Order Details
+      </button>
+      <span id="odOrderId" class="text-xs font-semibold text-gray-500"></span>
+    </div>
+    <div id="orderDetailsBody" class="max-w-xl mx-auto p-4 space-y-3 pb-10"></div>
   </div>
 
   <script>
@@ -266,6 +278,7 @@
     let activeBudget = 'all';
     let lastOrderUnsub = null;
     let initialOrdersLoaded = false;
+    let cachedOrdersMap = {};
 
     function getColorSwatch(name) {
       const n = (name || '').toLowerCase();
@@ -600,9 +613,15 @@
       const phone = document.getElementById('custPhone').value.trim();
       const address = document.getElementById('custAddress').value.trim();
       const note = document.getElementById('custNote').value.trim();
-      const items = Object.values(cart).filter(i => i && i.qty > 0).map(i => ({
-        id: i.id, name: i.name, color: i.label || '', price: i.price, qty: i.qty
-      }));
+      const items = Object.values(cart).filter(i => i && i.qty > 0).map(i => {
+        const p = products.find(x => x.id === i.id);
+        let img = p?.image || '';
+        if (p && Array.isArray(p.variants) && i.label) {
+          const matchVar = p.variants.find(v => i.label.toLowerCase().includes((v.color || '').toLowerCase()));
+          if (matchVar && matchVar.image) img = matchVar.image;
+        }
+        return { id: i.id, name: i.name, color: i.label || '', price: i.price, qty: i.qty, image: img };
+      });
       if (!items.length) return alert('Add at least one item to your cart.');
       if (!name || !phone || !address) return alert('Please fill name, phone, and address.');
       const total = items.reduce((sum, i) => sum + i.price * i.qty, 0);
@@ -771,36 +790,122 @@
       }).join('');
     }
 
+    function getOrderItemImage(item) {
+      if (item.image) return item.image;
+      const p = products.find(x => x.id === item.id || (x.name || '').toLowerCase() === (item.name || '').toLowerCase());
+      if (!p) return 'https://via.placeholder.com/120?text=Item';
+      if (Array.isArray(p.variants) && item.color) {
+        const match = p.variants.find(v => item.color.toLowerCase().includes((v.color || '').toLowerCase()));
+        if (match && match.image) return match.image;
+      }
+      return p.image || 'https://via.placeholder.com/120?text=Item';
+    }
+
+    function formatOrderDate(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      return isNaN(d) ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    }
+
     function renderAdminOrders(snap) {
       const el = document.getElementById('adminOrdersList');
       if (!el) return;
       if (snap.empty) {
-        el.innerHTML = '<p class="text-gray-500">No orders yet.</p>';
+        el.innerHTML = '<p class="text-gray-500 text-center py-6">No orders yet.</p>';
         return;
       }
+      cachedOrdersMap = {};
       el.innerHTML = snap.docs.map(doc => {
         const o = doc.data();
-        const code = doc.id.slice(0, 6).toUpperCase();
-        const itemsStr = (o.items || []).map(i => `${i.name}${i.color ? ` (${i.color})` : ''} × ${i.qty}`).join(', ');
-        const custPhoneClean = String(o.phone || '').replace(/\D/g, '');
-        const waCust = custPhoneClean ? `https://wa.me/${custPhoneClean.length === 10 ? '91' + custPhoneClean : custPhoneClean}?text=${encodeURIComponent(`Hi ${o.name}, regarding your CelebrationKart order ${code} (₹${o.total}).`)}` : '#';
-        const statusColor = o.status === 'Delivered' ? 'bg-emerald-100 text-emerald-700' : (o.status === 'Cancelled' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-800');
-        return `<div class="border rounded-xl p-3 bg-gray-50 space-y-1.5">
-          <div class="flex items-center justify-between">
-            <span class="font-bold">${o.name} <span class="text-gray-400 font-normal">#${code}</span></span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${statusColor}">${o.status || 'New'}</span>
+        cachedOrdersMap[doc.id] = o;
+        const status = o.status || 'New';
+        const dateStr = formatOrderDate(o.createdAt);
+        const statusColor = status === 'Delivered' ? 'text-gray-900' : (status === 'Cancelled' ? 'text-red-600' : 'text-emerald-700');
+        const thumbs = (o.items || []).map(i => `
+          <div class="relative w-16 h-16 shrink-0 border border-gray-200 rounded-xl bg-white p-1">
+            <img src="${getOrderItemImage(i)}" class="w-full h-full object-cover rounded-lg" />
+            <span class="absolute -bottom-1.5 -right-1.5 bg-white border border-gray-300 text-gray-800 text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center shadow-sm">${i.qty}</span>
           </div>
-          <p class="font-bold text-emerald-700">₹${o.total}</p>
-          <p class="text-gray-600">${o.phone} · ${o.address}</p>
-          <p class="text-gray-500">${itemsStr}</p>
-          ${o.note ? `<p class="text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-1">Note: ${o.note}</p>` : ''}
-          <div class="flex flex-wrap gap-1.5 pt-1">
-            <a href="${waCust}" target="_blank" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg font-medium">WhatsApp Customer</a>
-            <button onclick="updateOrderStatus('${doc.id}', 'Delivered')" class="border border-emerald-600 text-emerald-700 px-2 py-1 rounded-lg">Mark Delivered</button>
-            <button onclick="updateOrderStatus('${doc.id}', 'Cancelled')" class="border border-red-300 text-red-600 px-2 py-1 rounded-lg">Cancel</button>
-          </div>
-        </div>`;
+        `).join('');
+
+        return `
+          <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
+            <div onclick="openOrderDetails('${doc.id}')" class="p-3.5 cursor-pointer">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-sm font-bold ${statusColor}">${status}${dateStr ? `, ${dateStr}` : ''}</span>
+                <span class="text-[11px] font-bold text-amber-500">⚡ Quick</span>
+              </div>
+              <div class="flex items-center gap-3 overflow-x-auto pb-2">
+                ${thumbs}
+              </div>
+              <div class="flex items-center justify-between mt-2 pt-2 border-t border-gray-100 text-[11px] text-gray-500">
+                <span>${o.name || 'Customer'} · <strong>₹${o.total}</strong></span>
+                <span class="font-semibold text-gray-400">#${doc.id.slice(0, 6).toUpperCase()}</span>
+              </div>
+            </div>
+            <button onclick="openOrderDetails('${doc.id}')" class="w-full border-t border-gray-100 py-2.5 text-center text-xs font-bold text-teal-700 hover:bg-gray-50">
+              View Order Details
+            </button>
+          </div>`;
       }).join('');
+    }
+
+    function openOrderDetails(docId) {
+      const o = cachedOrdersMap[docId];
+      if (!o) return;
+      const code = docId.slice(0, 6).toUpperCase();
+      const status = o.status || 'New';
+      const dateStr = formatOrderDate(o.createdAt);
+      const items = o.items || [];
+      const custPhoneClean = String(o.phone || '').replace(/\D/g, '');
+      const waCust = custPhoneClean
+        ? `https://wa.me/${custPhoneClean.length === 10 ? '91' + custPhoneClean : custPhoneClean}?text=${encodeURIComponent(`Hi ${o.name}, regarding your CelebrationKart order #${code} (₹${o.total}).`)}`
+        : '#';
+
+      document.getElementById('odOrderId').textContent = `#${code}`;
+      document.getElementById('orderDetailsBody').innerHTML = `
+        <div class="bg-white rounded-2xl p-4 shadow-sm flex items-center justify-between">
+          <p class="text-sm font-bold text-gray-900">${status}${dateStr ? ` On ${dateStr}` : ''}</p>
+          <span class="text-xs font-bold text-amber-500">⚡ Quick</span>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm">
+          <h3 class="text-sm font-bold text-gray-900 mb-3">Items in this order (${items.length})</h3>
+          <div class="space-y-3">
+            ${items.map(i => `
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-start gap-3">
+                  <img src="${getOrderItemImage(i)}" class="w-14 h-14 object-cover rounded-xl border border-gray-200 bg-gray-50 shrink-0" />
+                  <div>
+                    <p class="text-xs font-semibold text-gray-900 leading-snug">${i.name}</p>
+                    <p class="text-[11px] text-gray-500 mt-0.5">${i.color ? i.color + ' · ' : ''}Qty: ${i.qty}</p>
+                  </div>
+                </div>
+                <p class="text-xs font-bold text-gray-900 shrink-0">₹${Number(i.price || 0) * Number(i.qty || 1)}</p>
+              </div>
+            `).join('')}
+          </div>
+          <div class="border-t mt-3 pt-3 flex items-center justify-between text-sm font-bold">
+            <span>Total Bill</span>
+            <span class="text-emerald-700">₹${o.total}</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm space-y-1">
+          <h3 class="text-sm font-bold text-gray-900 mb-1">Delivering to</h3>
+          <p class="text-xs font-semibold text-gray-800">${o.name || ''}</p>
+          <p class="text-xs text-gray-500 leading-relaxed">${o.address || ''}</p>
+          <p class="text-xs text-gray-700 pt-1">Phone No : ${o.phone || ''}</p>
+          ${o.note ? `<p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 mt-2">Note: ${o.note}</p>` : ''}
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <a href="${waCust}" target="_blank" class="flex-1 text-center bg-emerald-600 text-white text-xs font-bold py-2.5 rounded-xl">WhatsApp Customer</a>
+          <button onclick="updateOrderStatus('${docId}', 'Delivered'); closeModal('orderDetailsModal');" class="flex-1 bg-white border border-emerald-600 text-emerald-700 text-xs font-bold py-2.5 rounded-xl">Mark Delivered</button>
+          <button onclick="updateOrderStatus('${docId}', 'Cancelled'); closeModal('orderDetailsModal');" class="w-full bg-red-50 border border-red-200 text-red-600 text-xs font-bold py-2 rounded-xl">Cancel Order</button>
+        </div>
+      `;
+      document.getElementById('orderDetailsModal').classList.remove('hidden');
     }
 
     async function updateOrderStatus(id, status) {
