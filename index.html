@@ -17,7 +17,7 @@
 
   <!-- Announcement Banner -->
   <div id="announcementBar" class="bg-emerald-700 text-white text-center text-xs font-medium py-1.5 px-3">
-    Same-day delivery in Indirapuram! 100% Pure-Veg Cakes & Party Decorations.
+    Same-day delivery in Indirapuram! Free shipping on orders above ₹499.
   </div>
 
   <!-- Header -->
@@ -79,7 +79,7 @@
   </header>
 
   <!-- Product Grid -->
-  <main class="max-w-4xl mx-auto p-4 pb-28">
+  <main class="max-w-4xl mx-auto p-4 pb-36">
     <div id="productGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
     <p id="emptyMsg" class="hidden text-center text-gray-500 text-sm py-10">No matching products found.</p>
   </main>
@@ -96,6 +96,20 @@
     </div>
   </div>
 
+  <!-- Floating View Cart Bar (like screenshot 2) -->
+  <div id="floatingCartBar" class="hidden fixed bottom-3 left-3 right-3 max-w-4xl mx-auto z-30 bg-white border border-emerald-200 shadow-2xl rounded-2xl p-2.5 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5">
+      <div id="floatingCartThumbs" class="flex -space-x-2"></div>
+      <div>
+        <p id="floatingCartCountText" class="text-xs font-extrabold text-gray-900">0 items</p>
+        <p id="floatingCartSaveText" class="text-[11px] font-semibold text-emerald-700"></p>
+      </div>
+    </div>
+    <button onclick="openCart()" class="bg-emerald-600 text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow-sm">
+      View cart
+    </button>
+  </div>
+
   <!-- Floating Last Order Bar (with Cancel on WhatsApp) -->
   <div id="lastOrderBar" class="hidden fixed bottom-3 left-3 right-3 max-w-4xl mx-auto z-20 bg-white border border-gray-200 shadow-lg rounded-2xl p-3 flex items-center justify-between gap-2">
     <div class="text-xs">
@@ -110,27 +124,105 @@
     </div>
   </div>
 
-  <!-- Cart Modal -->
-  <div id="cartModal" class="hidden fixed inset-0 z-40 bg-black/50 flex items-end sm:items-center justify-center">
-    <div class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-5 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-base font-bold">Your Cart</h2>
-        <button onclick="closeModal('cartModal')" class="text-gray-500 text-sm font-semibold">Close</button>
+  <!-- Full-Screen Checkout Modal (like screenshots 3 & 4) -->
+  <div id="cartModal" class="hidden fixed inset-0 z-40 bg-gray-100 flex flex-col">
+    <!-- Top Bar -->
+    <div class="bg-white border-b px-4 py-3 flex items-center justify-between shrink-0">
+      <button onclick="closeModal('cartModal')" class="flex items-center gap-2 text-base font-bold text-gray-900">
+        <span class="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-lg leading-none">‹</span>
+        Checkout
+      </button>
+      <button onclick="closeModal('cartModal')" class="text-xs font-semibold text-emerald-700">+ Add Items</button>
+    </div>
+
+    <!-- Scrollable Checkout Body -->
+    <div class="flex-1 overflow-y-auto">
+      <div class="max-w-xl mx-auto p-3.5 space-y-3 pb-44">
+
+        <!-- Shipment Items Card -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+          <div class="flex items-start justify-between mb-3">
+            <div>
+              <p class="text-sm font-extrabold text-emerald-700">Same-Day Delivery</p>
+              <p id="checkoutShipmentSub" class="text-xs text-gray-500">Shipment of 0 items</p>
+            </div>
+            <p id="checkoutItemsSubtotalTop" class="text-sm font-extrabold text-gray-900">₹0</p>
+          </div>
+          <div id="cartItems" class="space-y-3 divide-y divide-gray-100"></div>
+        </div>
+
+        <!-- Free Delivery Progress Card -->
+        <div id="freeDeliveryCard" class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-100">
+          <div class="flex items-center justify-between gap-3 mb-2">
+            <p id="freeDeliveryText" class="text-xs text-gray-700 leading-snug"></p>
+            <span class="text-lg">🛵</span>
+          </div>
+          <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+            <div id="freeDeliveryBar" class="h-full bg-emerald-600 rounded-full transition-all" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Delivery Instructions & Cake Note Card -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+          <h3 class="text-xs font-bold text-gray-900 mb-2.5">Delivery instructions & cake note</h3>
+          <div class="flex gap-2 overflow-x-auto pb-2">
+            <button type="button" onclick="toggleInstruction(this, 'Avoid Calling')" class="instr-btn border border-gray-200 bg-gray-50 text-gray-700 text-[11px] font-medium px-3 py-2 rounded-xl whitespace-nowrap">📵 Avoid Calling</button>
+            <button type="button" onclick="toggleInstruction(this, 'Avoid Ringing Bell')" class="instr-btn border border-gray-200 bg-gray-50 text-gray-700 text-[11px] font-medium px-3 py-2 rounded-xl whitespace-nowrap">🔕 Avoid Ringing Bell</button>
+            <button type="button" onclick="toggleInstruction(this, 'Pet at Home')" class="instr-btn border border-gray-200 bg-gray-50 text-gray-700 text-[11px] font-medium px-3 py-2 rounded-xl whitespace-nowrap">🐾 Pet at Home</button>
+            <button type="button" onclick="toggleInstruction(this, 'Leave at Door')" class="instr-btn border border-gray-200 bg-gray-50 text-gray-700 text-[11px] font-medium px-3 py-2 rounded-xl whitespace-nowrap">🚪 Leave at Door</button>
+          </div>
+          <input id="custNote" type="text" placeholder="Optional: Message on Cake / Custom Design Note" class="w-full mt-1 border border-gray-200 bg-gray-50 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+
+        <!-- Payment Details Breakdown Card -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+          <h3 class="text-sm font-bold text-gray-900 mb-3">Payment details</h3>
+          <div class="space-y-2 text-xs">
+            <div class="flex justify-between text-gray-600">
+              <span>Total MRP</span>
+              <span id="payTotalMrp" class="font-medium text-gray-900">₹0</span>
+            </div>
+            <div class="flex justify-between text-gray-600">
+              <span>Discount</span>
+              <span id="payDiscount" class="font-bold text-emerald-600">-₹0</span>
+            </div>
+            <div class="flex justify-between text-gray-600">
+              <span>Subtotal</span>
+              <span id="paySubtotal" class="font-medium text-gray-900">₹0</span>
+            </div>
+            <div class="flex justify-between text-gray-600">
+              <span>Delivery Fee (Quick)</span>
+              <span id="payDeliveryFee" class="font-medium text-gray-900">₹0</span>
+            </div>
+            <p class="text-[11px] text-gray-500">FREE delivery on orders above ₹499.</p>
+            <div class="border-t pt-2.5 mt-2 flex justify-between text-sm font-extrabold text-gray-900">
+              <span>Total</span>
+              <span id="cartTotal">₹0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Delivering To (Customer Details) -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 space-y-2.5">
+          <h3 class="text-sm font-bold text-gray-900">Delivering to</h3>
+          <input id="custName" type="text" placeholder="Your Full Name" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          <input id="custPhone" type="tel" placeholder="Mobile / WhatsApp Number" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          <textarea id="custAddress" rows="2" placeholder="Delivery Address (e.g. Indirapuram, Ghaziabad)" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600"></textarea>
+        </div>
+
       </div>
-      <div id="cartItems" class="space-y-2 mb-4"></div>
-      <div class="border-t pt-3 mb-4 flex justify-between font-bold text-sm">
-        <span>Total</span>
-        <span id="cartTotal">₹0</span>
-      </div>
-      <div class="space-y-2">
-        <input id="custName" type="text" placeholder="Your Full Name" class="w-full border rounded-lg px-3 py-2 text-sm" />
-        <input id="custPhone" type="tel" placeholder="Mobile / WhatsApp Number" class="w-full border rounded-lg px-3 py-2 text-sm" />
-        <textarea id="custAddress" rows="2" placeholder="Delivery Address (e.g. Indirapuram, Ghaziabad)" class="w-full border rounded-lg px-3 py-2 text-sm"></textarea>
-        <input id="custNote" type="text" placeholder="Optional: Message on Cake / Custom Design Note" class="w-full border rounded-lg px-3 py-2 text-sm" />
-        <button onclick="placeOrder()" class="w-full bg-emerald-600 text-white font-semibold py-2.5 rounded-xl text-sm">
+    </div>
+
+    <!-- Sticky Bottom Pay / Place Order Bar -->
+    <div class="bg-white border-t border-gray-200 px-4 py-3 shadow-lg shrink-0">
+      <div class="max-w-xl mx-auto flex items-center justify-between gap-3">
+        <div>
+          <p class="text-[11px] text-gray-500">Total</p>
+          <p id="stickyCheckoutTotal" class="text-base font-extrabold text-gray-900">₹0</p>
+        </div>
+        <button onclick="placeOrder()" class="flex-1 bg-emerald-600 text-white font-bold py-3 rounded-xl text-sm shadow-sm">
           Place Order & Send on WhatsApp
         </button>
-        <p class="text-[11px] text-center text-gray-500">Order saves live & opens WhatsApp for instant confirmation</p>
       </div>
     </div>
   </div>
@@ -265,6 +357,8 @@
 
     const ADMIN_EMAIL = 'knowledgepower28@gmail.com';
     const SHOP_WHATSAPP = '918368685033';
+    const FREE_DELIVERY_MIN = 499;
+    const DELIVERY_FEE = 30;
 
     firebase.initializeApp(firebaseConfig);
     const db = firebase.firestore();
@@ -272,8 +366,9 @@
 
     let products = [];
     let cart = {}; // key: `${id}__${label}`
-    let selectedVariant = {}; // productId -> variant index
-    let selectedWeight = {}; // productId -> weight index
+    let selectedVariant = {};
+    let selectedWeight = {};
+    let selectedInstructions = [];
     let activeCategory = 'All';
     let activeBudget = 'all';
     let lastOrderUnsub = null;
@@ -323,6 +418,29 @@
       return list;
     }
 
+    function getSelectionInfo(p) {
+      const variants = Array.isArray(p.variants) && p.variants.length ? p.variants : [];
+      const vIdx = Math.min(selectedVariant[p.id] || 0, Math.max(0, variants.length - 1));
+      const activeVar = variants[vIdx];
+      const imgUrl = (activeVar && activeVar.image) ? activeVar.image : (p.image || 'https://via.placeholder.com/300x200?text=No+Image');
+      const color = activeVar ? activeVar.color : '';
+
+      const weightOpts = getWeightOptions(p);
+      const isBaseHalfKg = (p.unit || '').toLowerCase().replace(/\s+/g, '').includes('500');
+      const defaultWIdx = (weightOpts.length > 1 && !isBaseHalfKg && !Array.isArray(p.weights)) ? 1 : 0;
+      const wIdx = Math.min(selectedWeight[p.id] ?? defaultWIdx, Math.max(0, weightOpts.length - 1));
+      const activeWeight = weightOpts[wIdx];
+
+      const labelParts = [];
+      if (activeWeight) labelParts.push(activeWeight.label);
+      if (color) labelParts.push(color);
+      const label = labelParts.join(', ');
+      const price = activeWeight ? Number(activeWeight.price) : Number(p.price || 0);
+      const mrp = activeWeight ? Number(activeWeight.mrp || price) : Number(p.mrp || price);
+
+      return { variants, vIdx, color, imgUrl, weightOpts, wIdx, activeWeight, label, price, mrp, key: `${p.id}__${label}` };
+    }
+
     function openImageLightbox(url, title, sub) {
       document.getElementById('lightboxImg').src = url;
       document.getElementById('lightboxTitle').textContent = title || '';
@@ -330,10 +448,22 @@
       document.getElementById('imageLightbox').classList.remove('hidden');
     }
 
+    function toggleInstruction(btn, label) {
+      const idx = selectedInstructions.indexOf(label);
+      if (idx === -1) {
+        selectedInstructions.push(label);
+        btn.className = 'instr-btn border border-emerald-600 bg-emerald-50 text-emerald-700 text-[11px] font-bold px-3 py-2 rounded-xl whitespace-nowrap';
+      } else {
+        selectedInstructions.splice(idx, 1);
+        btn.className = 'instr-btn border border-gray-200 bg-gray-50 text-gray-700 text-[11px] font-medium px-3 py-2 rounded-xl whitespace-nowrap';
+      }
+    }
+
     function refreshLastOrderBar() {
       const saved = JSON.parse(localStorage.getItem('ck_last_order') || 'null');
       const bar = document.getElementById('lastOrderBar');
-      if (saved && saved.code) {
+      const cartCount = Object.values(cart).reduce((a, b) => a + (b.qty || 0), 0);
+      if (saved && saved.code && cartCount === 0) {
         document.getElementById('lastOrderCode').textContent = saved.code;
         document.getElementById('lastOrderTotal').textContent = saved.total;
         bar.classList.remove('hidden');
@@ -468,43 +598,42 @@
       }
       empty.classList.add('hidden');
       grid.innerHTML = list.map(p => {
-        const variants = Array.isArray(p.variants) && p.variants.length ? p.variants : [];
-        const vIdx = Math.min(selectedVariant[p.id] || 0, Math.max(0, variants.length - 1));
-        const activeVar = variants[vIdx];
-        const imgUrl = (activeVar && activeVar.image) ? activeVar.image : (p.image || 'https://via.placeholder.com/300x200?text=No+Image');
-        const activeColor = activeVar ? activeVar.color : '';
-
-        const weightOpts = getWeightOptions(p);
-        const isBaseHalfKg = (p.unit || '').toLowerCase().replace(/\s+/g, '').includes('500');
-        const defaultWIdx = (weightOpts.length > 1 && !isBaseHalfKg && !Array.isArray(p.weights)) ? 1 : 0;
-        const wIdx = Math.min(selectedWeight[p.id] ?? defaultWIdx, Math.max(0, weightOpts.length - 1));
-        const activeWeight = weightOpts[wIdx];
-
-        const displayPrice = activeWeight ? activeWeight.price : p.price;
-        const displayMrp = activeWeight ? activeWeight.mrp : p.mrp;
-        const displayUnit = activeWeight ? activeWeight.label : (p.unit || '1 pc');
+        const sel = getSelectionInfo(p);
+        const displayPrice = sel.price;
+        const displayMrp = sel.mrp;
+        const displayUnit = sel.activeWeight ? sel.activeWeight.label : (p.unit || '1 pc');
         const off = displayMrp && displayMrp > displayPrice ? `₹${displayMrp - displayPrice} OFF` : '';
         const isCake = (p.category || '').toLowerCase().includes('cake');
 
         const safeName = (p.name || '').replace(/'/g, "\\'");
-        const safeImg = imgUrl.replace(/'/g, "\\'");
-        const subText = `${activeWeight ? activeWeight.label + ' · ' : ''}₹${displayPrice}${activeColor ? ' · ' + activeColor : ''}`;
+        const safeImg = sel.imgUrl.replace(/'/g, "\\'");
+        const safeKey = sel.key.replace(/'/g, "\\'");
+        const subText = `${sel.activeWeight ? sel.activeWeight.label + ' · ' : ''}₹${displayPrice}${sel.color ? ' · ' + sel.color : ''}`;
 
-        const weightHtml = weightOpts.length ? `
+        const inCartQty = cart[sel.key] ? cart[sel.key].qty : 0;
+        const addBtnHtml = inCartQty > 0
+          ? `<div class="flex items-center gap-2 bg-emerald-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-md shadow-sm">
+               <button type="button" onclick="changeQty('${safeKey}', -1, true)" class="px-1">−</button>
+               <span>${inCartQty}</span>
+               <button type="button" onclick="changeQty('${safeKey}', 1, true)" class="px-1">+</button>
+             </div>`
+          : `<button type="button" onclick="addToCart('${p.id}')" class="border border-emerald-600 text-emerald-700 text-[11px] font-bold px-2.5 py-0.5 rounded-md hover:bg-emerald-50">ADD</button>`;
+
+        const weightHtml = sel.weightOpts.length ? `
           <div class="flex flex-wrap gap-1 mt-1.5 mb-1">
-            ${weightOpts.map((w, i) => `
+            ${sel.weightOpts.map((w, i) => `
               <button type="button" onclick="selectWeight('${p.id}', ${i})"
-                class="px-2 py-0.5 rounded-md text-[10px] border font-medium ${i === wIdx ? 'border-emerald-700 bg-emerald-600 text-white' : 'border-gray-300 bg-white text-gray-700'}">
+                class="px-2 py-0.5 rounded-md text-[10px] border font-medium ${i === sel.wIdx ? 'border-emerald-700 bg-emerald-600 text-white' : 'border-gray-300 bg-white text-gray-700'}">
                 ${w.label}
               </button>
             `).join('')}
           </div>` : '';
 
-        const variantHtml = variants.length ? `
+        const variantHtml = sel.variants.length ? `
           <div class="flex flex-wrap gap-1 mt-1 mb-1">
-            ${variants.map((v, i) => `
+            ${sel.variants.map((v, i) => `
               <button type="button" onclick="selectColor('${p.id}', ${i})"
-                class="flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] border ${i === vIdx ? 'border-gray-900 bg-gray-900 text-white font-semibold' : 'border-gray-300 bg-white text-gray-700'}">
+                class="flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] border ${i === sel.vIdx ? 'border-gray-900 bg-gray-900 text-white font-semibold' : 'border-gray-300 bg-white text-gray-700'}">
                 <span class="w-2 h-2 rounded-full border border-black/20" style="background:${getColorSwatch(v.color)}"></span>
                 ${v.color}
               </button>
@@ -514,21 +643,21 @@
         return `
           <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden flex flex-col">
             <div class="relative cursor-pointer" onclick="openImageLightbox('${safeImg}', '${safeName}', '${subText}')">
-              <img src="${imgUrl}" class="w-full h-36 object-cover bg-gray-100 transition-all" />
+              <img src="${sel.imgUrl}" class="w-full h-36 object-cover bg-gray-100 transition-all" />
               <span class="absolute bottom-1.5 right-1.5 bg-black/55 text-white text-[9px] px-1.5 py-0.5 rounded-full">Tap to zoom</span>
             </div>
             <div class="p-3 flex-1 flex flex-col justify-between">
               <div>
-                <div class="flex items-center justify-between mb-1">
+                <div class="flex items-center justify-between mb-1 gap-1">
                   <span class="text-[10px] ${isCake ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-gray-100 text-gray-600'} px-1.5 py-0.5 rounded font-medium">${isCake ? 'Pure Veg · ' : ''}${displayUnit}</span>
-                  <button onclick="addToCart('${p.id}')" class="border border-emerald-600 text-emerald-700 text-[11px] font-bold px-2.5 py-0.5 rounded-md hover:bg-emerald-50">ADD</button>
+                  ${addBtnHtml}
                 </div>
                 <div class="flex items-baseline gap-1.5">
                   <span class="font-bold text-sm">₹${displayPrice}</span>
-                  ${displayMrp ? `<span class="text-[11px] text-gray-400 line-through">₹${displayMrp}</span>` : ''}
+                  ${displayMrp > displayPrice ? `<span class="text-[11px] text-gray-400 line-through">₹${displayMrp}</span>` : ''}
                 </div>
                 ${off ? `<p class="text-[10px] font-semibold text-blue-600">${off}</p>` : ''}
-                <h3 class="text-xs font-semibold text-gray-800 mt-1 line-clamp-2">${p.name}${activeColor ? ` <span class="text-gray-500 font-normal">(${activeColor})</span>` : ''}</h3>
+                <h3 class="text-xs font-semibold text-gray-800 mt-1 line-clamp-2">${p.name}${sel.color ? ` <span class="text-gray-500 font-normal">(${sel.color})</span>` : ''}</h3>
                 ${weightHtml}
                 ${variantHtml}
               </div>
@@ -544,113 +673,168 @@
     function addToCart(id) {
       const p = products.find(x => x.id === id);
       if (!p) return;
+      const sel = getSelectionInfo(p);
 
-      const variants = Array.isArray(p.variants) && p.variants.length ? p.variants : [];
-      const vIdx = Math.min(selectedVariant[id] || 0, Math.max(0, variants.length - 1));
-      const color = variants[vIdx] ? variants[vIdx].color : '';
-
-      const weightOpts = getWeightOptions(p);
-      const isBaseHalfKg = (p.unit || '').toLowerCase().replace(/\s+/g, '').includes('500');
-      const defaultWIdx = (weightOpts.length > 1 && !isBaseHalfKg && !Array.isArray(p.weights)) ? 1 : 0;
-      const wIdx = Math.min(selectedWeight[id] ?? defaultWIdx, Math.max(0, weightOpts.length - 1));
-      const activeWeight = weightOpts[wIdx];
-
-      const labelParts = [];
-      if (activeWeight) labelParts.push(activeWeight.label);
-      if (color) labelParts.push(color);
-      const label = labelParts.join(', ');
-      const unitPrice = activeWeight ? Number(activeWeight.price) : Number(p.price || 0);
-
-      const key = `${id}__${label}`;
-      if (!cart[key]) {
-        cart[key] = { id, name: p.name, label, price: unitPrice, qty: 0 };
+      if (!cart[sel.key]) {
+        cart[sel.key] = {
+          id,
+          name: p.name,
+          label: sel.label,
+          price: sel.price,
+          mrp: sel.mrp > sel.price ? sel.mrp : sel.price,
+          image: sel.imgUrl,
+          qty: 0
+        };
       }
-      cart[key].qty += 1;
-      updateCartBadge();
+      cart[sel.key].qty += 1;
+      updateCartUI();
+      renderProducts();
     }
 
-    function updateCartBadge() {
-      const count = Object.values(cart).reduce((a, b) => a + (b.qty || 0), 0);
+    function updateCartUI() {
+      const items = Object.values(cart).filter(i => i && i.qty > 0);
+      const count = items.reduce((a, b) => a + b.qty, 0);
+      const subtotal = items.reduce((a, b) => a + b.price * b.qty, 0);
+      const totalMrp = items.reduce((a, b) => a + Math.max(b.mrp || b.price, b.price) * b.qty, 0);
+      const savings = Math.max(0, totalMrp - subtotal);
+
       document.getElementById('cartCount').textContent = count;
+
+      const floatingBar = document.getElementById('floatingCartBar');
+      if (count > 0) {
+        floatingBar.classList.remove('hidden');
+        document.getElementById('floatingCartCountText').textContent = `${count} item${count > 1 ? 's' : ''}`;
+        document.getElementById('floatingCartSaveText').textContent = savings > 0 ? `You save ₹${savings}` : `Total ₹${subtotal}`;
+        document.getElementById('floatingCartThumbs').innerHTML = items.slice(0, 3).map(i =>
+          `<img src="${i.image || 'https://via.placeholder.com/60'}" class="w-9 h-9 rounded-lg object-cover border-2 border-white shadow-sm bg-gray-100" />`
+        ).join('');
+      } else {
+        floatingBar.classList.add('hidden');
+      }
+      refreshLastOrderBar();
     }
 
     function openCart() {
       const wrap = document.getElementById('cartItems');
-      let total = 0;
       const entries = Object.entries(cart).filter(([_, item]) => item && item.qty > 0);
+
+      let subtotal = 0;
+      let totalMrp = 0;
+      let totalQty = 0;
+
       if (!entries.length) {
-        wrap.innerHTML = '<p class="text-xs text-gray-500">Your cart is empty.</p>';
+        wrap.innerHTML = '<p class="text-xs text-gray-500 py-4 text-center">Your cart is empty.</p>';
       } else {
         wrap.innerHTML = entries.map(([key, item]) => {
-          total += item.price * item.qty;
-          return `<div class="flex items-center justify-between text-xs border-b pb-2">
-            <div>
-              <p class="font-semibold">${item.name}${item.label ? ` (${item.label})` : ''}</p>
-              <p class="text-gray-500">₹${item.price} × ${item.qty}</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <button onclick="changeQty('${key}', -1)" class="border px-2 py-0.5 rounded">-</button>
-              <span>${item.qty}</span>
-              <button onclick="changeQty('${key}', 1)" class="border px-2 py-0.5 rounded">+</button>
-            </div>
-          </div>`;
+          const itemMrp = Math.max(item.mrp || item.price, item.price);
+          subtotal += item.price * item.qty;
+          totalMrp += itemMrp * item.qty;
+          totalQty += item.qty;
+          const safeKey = key.replace(/'/g, "\\'");
+          return `
+            <div class="pt-3 first:pt-0 flex items-start justify-between gap-3">
+              <div class="flex items-start gap-2.5">
+                <img src="${item.image || 'https://via.placeholder.com/80'}" class="w-12 h-12 rounded-xl object-cover border border-gray-200 bg-gray-50 shrink-0" />
+                <div>
+                  <p class="text-xs font-bold text-gray-900 leading-snug">${item.name}</p>
+                  <p class="text-[11px] text-gray-500 mt-0.5">${item.label || 'Standard'}</p>
+                </div>
+              </div>
+              <div class="flex flex-col items-end gap-1.5 shrink-0">
+                <div class="flex items-center gap-2 bg-emerald-600 text-white text-xs font-bold px-2 py-0.5 rounded-lg">
+                  <button type="button" onclick="changeQty('${safeKey}', -1, false)" class="px-1">−</button>
+                  <span>${item.qty}</span>
+                  <button type="button" onclick="changeQty('${safeKey}', 1, false)" class="px-1">+</button>
+                </div>
+                <div class="flex items-baseline gap-1 text-xs">
+                  ${itemMrp > item.price ? `<span class="text-[10px] text-gray-400 line-through">₹${itemMrp * item.qty}</span>` : ''}
+                  <span class="font-bold text-gray-900">₹${item.price * item.qty}</span>
+                </div>
+              </div>
+            </div>`;
         }).join('');
       }
-      document.getElementById('cartTotal').textContent = `₹${total}`;
+
+      const discount = Math.max(0, totalMrp - subtotal);
+      const deliveryFee = subtotal === 0 || subtotal >= FREE_DELIVERY_MIN ? 0 : DELIVERY_FEE;
+      const grandTotal = subtotal + deliveryFee;
+
+      document.getElementById('checkoutShipmentSub').textContent = `Shipment of ${totalQty} item${totalQty === 1 ? '' : 's'}`;
+      document.getElementById('checkoutItemsSubtotalTop').textContent = `₹${subtotal}`;
+      document.getElementById('payTotalMrp').textContent = `₹${totalMrp}`;
+      document.getElementById('payDiscount').textContent = `-₹${discount}`;
+      document.getElementById('paySubtotal').textContent = `₹${subtotal}`;
+      document.getElementById('payDeliveryFee').textContent = deliveryFee === 0 ? 'FREE' : `₹${deliveryFee}`;
+      document.getElementById('cartTotal').textContent = `₹${grandTotal}`;
+      document.getElementById('stickyCheckoutTotal').textContent = `₹${grandTotal}`;
+
+      const remain = Math.max(0, FREE_DELIVERY_MIN - subtotal);
+      const pct = Math.min(100, Math.round((subtotal / FREE_DELIVERY_MIN) * 100));
+      document.getElementById('freeDeliveryBar').style.width = `${pct}%`;
+      document.getElementById('freeDeliveryText').innerHTML = remain > 0
+        ? `Shop for <strong>₹${remain} more</strong> to <strong>unlock free delivery</strong> on your order!`
+        : `🎉 Yay! You unlocked <strong>FREE delivery</strong> on this order.`;
+
       document.getElementById('cartModal').classList.remove('hidden');
     }
 
-    function changeQty(key, delta) {
+    function changeQty(key, delta, fromGrid) {
       if (!cart[key]) return;
       cart[key].qty = Math.max(0, cart[key].qty + delta);
       if (cart[key].qty === 0) delete cart[key];
-      updateCartBadge();
-      openCart();
+      updateCartUI();
+      renderProducts();
+      if (!fromGrid) openCart();
     }
 
     async function placeOrder() {
       const name = document.getElementById('custName').value.trim();
       const phone = document.getElementById('custPhone').value.trim();
       const address = document.getElementById('custAddress').value.trim();
-      const note = document.getElementById('custNote').value.trim();
-      const items = Object.values(cart).filter(i => i && i.qty > 0).map(i => {
-        const p = products.find(x => x.id === i.id);
-        let img = p?.image || '';
-        if (p && Array.isArray(p.variants) && i.label) {
-          const matchVar = p.variants.find(v => i.label.toLowerCase().includes((v.color || '').toLowerCase()));
-          if (matchVar && matchVar.image) img = matchVar.image;
-        }
-        return { id: i.id, name: i.name, color: i.label || '', price: i.price, qty: i.qty, image: img };
-      });
+      const typedNote = document.getElementById('custNote').value.trim();
+      const combinedNote = [...selectedInstructions, typedNote].filter(Boolean).join(' · ');
+
+      const items = Object.values(cart).filter(i => i && i.qty > 0).map(i => ({
+        id: i.id, name: i.name, color: i.label || '', price: i.price, qty: i.qty, image: i.image || ''
+      }));
       if (!items.length) return alert('Add at least one item to your cart.');
       if (!name || !phone || !address) return alert('Please fill name, phone, and address.');
-      const total = items.reduce((sum, i) => sum + i.price * i.qty, 0);
+
+      const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
+      const deliveryFee = subtotal >= FREE_DELIVERY_MIN ? 0 : DELIVERY_FEE;
+      const total = subtotal + deliveryFee;
 
       const docRef = await db.collection('orders').add({
-        name, phone, address, note, items, total,
+        name, phone, address, note: combinedNote, items, subtotal, deliveryFee, total,
         status: 'New',
         createdAt: new Date().toISOString()
       });
 
       const orderCode = docRef.id.slice(0, 6).toUpperCase();
       localStorage.setItem('ck_last_order', JSON.stringify({ id: docRef.id, code: orderCode, name, phone, total }));
-      refreshLastOrderBar();
 
       const itemLines = items.map(i => `• ${i.name}${i.color ? ` (${i.color})` : ''} × ${i.qty} = ₹${i.price * i.qty}`).join('\n');
       const msg =
         `*New Order — CelebrationKart*\n` +
         `Order ID: ${orderCode}\n\n` +
         `${itemLines}\n\n` +
+        `Subtotal: ₹${subtotal}\n` +
+        `Delivery Fee: ${deliveryFee === 0 ? 'FREE' : '₹' + deliveryFee}\n` +
         `*Total: ₹${total}*\n` +
         `Name: ${name}\n` +
         `Phone: ${phone}\n` +
         `Address: ${address}` +
-        (note ? `\nCake/Design Note: ${note}` : '');
+        (combinedNote ? `\nNote/Instructions: ${combinedNote}` : '');
       const waUrl = `https://wa.me/${SHOP_WHATSAPP}?text=${encodeURIComponent(msg)}`;
 
       cart = {};
+      selectedInstructions = [];
+      document.querySelectorAll('.instr-btn').forEach(b => {
+        b.className = 'instr-btn border border-gray-200 bg-gray-50 text-gray-700 text-[11px] font-medium px-3 py-2 rounded-xl whitespace-nowrap';
+      });
       document.getElementById('custNote').value = '';
-      updateCartBadge();
+      updateCartUI();
+      renderProducts();
       closeModal('cartModal');
       document.getElementById('successOrderCode').textContent = orderCode;
       document.getElementById('successWaBtn').href = waUrl;
